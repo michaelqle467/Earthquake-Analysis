@@ -1,4 +1,4 @@
-# 209 Final Project
+# 209-FA26-Final-Project
 
 ## Draft Hypotheses
 - Quakes of similar size kill more people in less developed countries
