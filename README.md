@@ -12,7 +12,7 @@ Uses [uv](https://docs.astral.sh/uv/). `uv sync` installs the exact versions in 
 
 ```
 uv sync
-uv run build_dataset.py   # rebuilds data/earthquakes_joined.csv
+uv run build_dataset.py   # rebuilds data/earthquakes_master.csv
 ```
 
 

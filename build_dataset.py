@@ -1,6 +1,6 @@
-"""Join USGS earthquakes, NCEI impact data, and UNDP HDI into one event-level dataset.
+"""Join USGS earthquakes, NCEI impact data, UNDP HDI, and World Bank Gini and GDP into one event-level dataset.
 
-Output: data/earthquakes_joined.csv, one row per earthquake (USGS M5.5+ plus unmatched NCEI events).
+Output: data/earthquakes_master.csv, one row per earthquake (USGS M5.5+ plus unmatched NCEI events).
 See data/README.md for source details.
 """
 
@@ -177,12 +177,24 @@ hdi_long = hdi_long.pivot(index=[*country_cols, "year"], columns="var", values="
 hdi_long = hdi_long.reset_index().rename_axis(columns=None)
 
 
-# ---------- 7. Join HDI on country and year, then save ----------
+# ---------- 7. Load World Bank Gini and GDP, one row per country and year ----------
+
+def world_bank_long(data, value_name):
+    """Wide to long: one column per year becomes rows with iso3, year, and the value."""
+    year_cols = [col for col in data.columns if str(col).isdigit()]
+    result = data.melt(id_vars="Country Code", value_vars=year_cols, var_name="year", value_name=value_name)
+    return result.rename(columns={"Country Code": "iso3"}).astype({"year": int})
+
+
+gini = world_bank_long(pd.read_csv(DATA / "gini.csv", skiprows=4), "gini")
+gdp = world_bank_long(pd.read_excel(DATA / "gdp.xls", header=3), "gdp")
+
+
+# ---------- 8. Join HDI, Gini, and GDP on country and year, then save ----------
 
 joined = quakes.merge(hdi_long, on=["iso3", "year"], how="left")
+joined = joined.merge(gini, on=["iso3", "year"], how="left", validate="many_to_one")
+joined = joined.merge(gdp, on=["iso3", "year"], how="left", validate="many_to_one")
 joined = joined.sort_values("time").reset_index(drop=True)
 
-joined.to_csv(DATA / "earthquakes_joined.csv", index=False)
-
-print(f"{len(joined):,} events | sources: {joined['source'].value_counts().to_dict()}")
-print(f"with country: {joined['iso3'].notna().mean():.0%} | with HDI: {joined['hdi'].notna().mean():.0%}")
+joined.to_csv(DATA / "earthquakes_master.csv", index=False)
