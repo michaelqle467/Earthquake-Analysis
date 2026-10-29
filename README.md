@@ -1,18 +1,36 @@
-# 209-FA26-Final-Project
+# Global Earthquake Inequalities
 
-## Draft Hypotheses
-- Quakes of similar size kill more people in less developed countries
-- Poorer countries suffer more economic damage from earthquakes
-- Very High development lowers the chance a quake kills anyone
-- Poorer countries just get stronger quakes
-- Quakes have become less deadly over time
+DATASCI 209 final project (Group 3): how earthquake deaths and damage relate to a country's development.
 
-## Setup
-Uses [uv](https://docs.astral.sh/uv/). `uv sync` installs the exact versions in `uv.lock`.
+## Contents
+
+| Folder | Contents |
+|---|---|
+| [data/](data/) | Raw source files and the datasets built from them. See [data/README.md](data/README.md) for sources and a data dictionary. |
+| [pipeline/](pipeline/) | `build_dataset.py`, which cleans and joins the raw files into the datasets the notebooks and website use. |
+| [notebooks/](notebooks/) | Exploratory analysis and Altair prototypes. |
+| [figures/](figures/) | Charts exported from the notebooks. |
+| [docs/](docs/) | Completed assignments. |
+| [web/](web/) | The interactive D3 dashboard, built with [Vite](https://vite.dev) and hosted on Vercel. |
+
+## Rebuild the datasets
+
+Uses [uv](https://docs.astral.sh/uv/). `uv sync` installs the exact Python package versions in `uv.lock`.
 
 ```
 uv sync
-uv run build_dataset.py   # rebuilds data/earthquakes_master.csv
+uv run pipeline/build_dataset.py
 ```
 
+## Run the website
 
+Needs [Node.js](https://nodejs.org). The site reads the datasets in `data/` directly, so rebuild those first if the raw data changed.
+
+```
+cd web
+npm install      # first time only: downloads d3 and vite into web/node_modules
+npm run dev      # starts a local site; open the link it prints. Edits show up on save.
+npm run build    # optional: builds the final site into web/dist, as Vercel does
+```
+
+Vercel builds and publishes the site on every push to `main`. The settings are in `vercel.json`.

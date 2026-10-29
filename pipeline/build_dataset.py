@@ -1,7 +1,9 @@
-"""Join USGS earthquakes, NCEI impact data, UNDP HDI, and World Bank Gini and GDP into one event-level dataset.
+"""Join USGS earthquakes, NCEI impact data, UNDP HDI, and World Bank Gini, GDP, and GDP growth.
 
-Output: data/earthquakes_master.csv, one row per earthquake (USGS M5.5+ plus unmatched NCEI events).
-See data/README.md for source details.
+Outputs (see data/README.md for details):
+- data/earthquakes_master.csv: one row per earthquake (USGS M5.5+ plus unmatched NCEI events)
+- data/country_year.csv: one row per country and year, the socioeconomic data joined onto each quake
+- data/countries.geojson: simplified country borders for the web map, keyed by the same iso3 codes
 """
 
 import logging
@@ -11,12 +13,19 @@ import country_converter as coco
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+import shapely
 
-DATA = Path(__file__).parent / "data"
+DATA = Path(__file__).parent.parent / "data"
 
+FIRST_YEAR, LAST_YEAR = 1990, 2023  # years with UNDP HDI data
 MATCH_MINUTES = 5  # max time gap for a USGS-NCEI match
 MATCH_KM = 100  # max distance for a USGS-NCEI match
 OFFSHORE_KM = 200  # max distance to assign an offshore quake to a country
+MAP_SIMPLIFY_DEGREES = 0.05  # how much to simplify border shapes for the web map
+
+# UNDP HDI group cutoffs: Low < 0.550 <= Medium < 0.700 <= High < 0.800 <= Very High
+HDI_BINS = [0, 0.55, 0.70, 0.80, np.inf]
+HDI_GROUPS = ["Low", "Medium", "High", "Very High"]
 
 HDI_VARS = ["hdi", "gnipc", "le", "ihdi", "pop_total"]
 IMPACT_COLS = ["deaths", "injuries", "damage_musd", "houses_destroyed", "houses_damaged"]
@@ -139,20 +148,24 @@ codes = coco.convert(list(names), to="ISO3", not_found=np.nan)
 quakes["iso3"] = ncei_country.map(dict(zip(names, codes)))
 
 # Second choice: the country the quake is in, or the nearest one within OFFSHORE_KM.
-# Both layers use the Equal Earth projection (EPSG:8857) so distances are in meters.
-countries = gpd.read_file(DATA / "ne_50m_admin_0_countries.zip")
-countries = countries[["ADM0_A3", "geometry"]].to_crs("EPSG:8857")
+# Natural Earth's own codes differ from ISO for a few countries (South Sudan is SDS, not SSD),
+# so use the ISO code where there is one. Kosovo has none; use the World Bank's XKX.
+borders = gpd.read_file(DATA / "ne_50m_admin_0_countries.zip")
+borders["iso3"] = borders["ISO_A3"].where(borders["ISO_A3"] != "-99", borders["ADM0_A3"])
+borders["iso3"] = borders["iso3"].replace({"KOS": "XKX"})
+borders = borders[["iso3", "ADMIN", "geometry"]]
 
+# Both layers use the Equal Earth projection (EPSG:8857) so distances are in meters
 points = gpd.GeoDataFrame(
     index=quakes.index,
     geometry=gpd.points_from_xy(quakes["longitude"], quakes["latitude"]),
     crs="EPSG:4326",
 ).to_crs("EPSG:8857")
 
-nearest = gpd.sjoin_nearest(points, countries, max_distance=OFFSHORE_KM * 1000, how="left")
+nearest = gpd.sjoin_nearest(points, borders.to_crs("EPSG:8857"), max_distance=OFFSHORE_KM * 1000, how="left")
 nearest = nearest[~nearest.index.duplicated()]  # a quake on a border matches twice; keep one
 
-quakes["iso3"] = quakes["iso3"].fillna(nearest["ADM0_A3"])
+quakes["iso3"] = quakes["iso3"].fillna(nearest["iso3"])
 
 
 # ---------- 6. Load HDI and reshape to one row per country and year ----------
@@ -177,7 +190,7 @@ hdi_long = hdi_long.pivot(index=[*country_cols, "year"], columns="var", values="
 hdi_long = hdi_long.reset_index().rename_axis(columns=None)
 
 
-# ---------- 7. Load World Bank Gini and GDP, one row per country and year ----------
+# ---------- 7. Load World Bank Gini, GDP, and GDP growth, one row per country and year ----------
 
 def world_bank_long(data, value_name):
     """Wide to long: one column per year becomes rows with iso3, year, and the value."""
@@ -186,15 +199,64 @@ def world_bank_long(data, value_name):
     return result.rename(columns={"Country Code": "iso3"}).astype({"year": int})
 
 
+gdp_raw = pd.read_excel(DATA / "gdp.xls", header=3)
 gini = world_bank_long(pd.read_csv(DATA / "gini.csv", skiprows=4), "gini")
-gdp = world_bank_long(pd.read_excel(DATA / "gdp.xls", header=3), "gdp")
+gdp = world_bank_long(gdp_raw, "gdp")
+gdp_growth = world_bank_long(pd.read_csv(DATA / "gdp_growth.csv", skiprows=4), "gdp_growth")
 
 
-# ---------- 8. Join HDI, Gini, and GDP on country and year, then save ----------
+# ---------- 8. Build the country-year table: every country on the map or in the HDI, every year ----------
 
-joined = quakes.merge(hdi_long, on=["iso3", "year"], how="left")
-joined = joined.merge(gini, on=["iso3", "year"], how="left", validate="many_to_one")
-joined = joined.merge(gdp, on=["iso3", "year"], how="left", validate="many_to_one")
+# The World Bank files also have regional aggregates (e.g. WLD); this list of countries leaves them out
+iso3s = sorted(set(borders["iso3"]) | set(hdi["iso3"]))
+country_year = pd.MultiIndex.from_product(
+    [iso3s, range(FIRST_YEAR, LAST_YEAR + 1)], names=["iso3", "year"]
+).to_frame(index=False)
+
+country_year = country_year.merge(hdi_long, on=["iso3", "year"], how="left", validate="one_to_one")
+country_year = country_year.merge(gini, on=["iso3", "year"], how="left", validate="one_to_one")
+country_year = country_year.merge(gdp, on=["iso3", "year"], how="left", validate="one_to_one")
+country_year = country_year.merge(gdp_growth, on=["iso3", "year"], how="left", validate="one_to_one")
+
+# Country name: UNDP's, else the World Bank's, else Natural Earth's (e.g. Taiwan, Guam)
+names = (
+    hdi.set_index("iso3")["country"]
+    .combine_first(gdp_raw.set_index("Country Code")["Country Name"])
+    .combine_first(borders.drop_duplicates("iso3").set_index("iso3")["ADMIN"])
+)
+country_year["country"] = country_year["iso3"].map(names)
+
+# HDI group for that year (UNDP's hdicode is one fixed group per country, from the latest year)
+country_year["hdi_group"] = pd.cut(country_year["hdi"], bins=HDI_BINS, labels=HDI_GROUPS, right=False)
+
+country_year = country_year[
+    ["iso3", "year", "country", "region", "hdicode", "hdi_group", *HDI_VARS, "gini", "gdp", "gdp_growth"]
+]
+country_year.to_csv(DATA / "country_year.csv", index=False)
+
+
+# ---------- 9. Join each quake to its country and year, then save ----------
+
+joined = quakes.merge(country_year, on=["iso3", "year"], how="left", validate="many_to_one")
+
+# Quakes whose code is not in the table (NCEI names for territories like Guadeloupe) get country_converter's name
+unnamed = joined["country"].isna() & joined["iso3"].notna()
+joined.loc[unnamed, "country"] = coco.CountryConverter().pandas_convert(
+    joined.loc[unnamed, "iso3"], src="ISO3", to="name_short"
+)
 joined = joined.sort_values("time").reset_index(drop=True)
 
 joined.to_csv(DATA / "earthquakes_master.csv", index=False)
+
+
+# ---------- 10. Save simplified borders for the web map ----------
+
+# Simplify shared borders together so neighbors still line up without gaps
+map_borders = borders[["iso3", "geometry"]].copy()
+map_borders["geometry"] = map_borders.geometry.simplify_coverage(MAP_SIMPLIFY_DEGREES)
+
+# d3 draws a polygon's outer ring clockwise; the other direction fills the whole globe instead
+map_borders["geometry"] = shapely.orient_polygons(map_borders.geometry.values, exterior_cw=True)
+
+(DATA / "countries.geojson").unlink(missing_ok=True)
+map_borders.to_file(DATA / "countries.geojson", driver="GeoJSON", COORDINATE_PRECISION=3)

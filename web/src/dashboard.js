@@ -1,0 +1,1305 @@
+// The interactive dashboard, ported from the Observable prototype.
+// All data cleaning and joining happens in pipeline/build_dataset.py;
+// this file only does calculations that depend on what the viewer selects.
+import * as d3 from "d3";
+
+export function createDashboard({earthquakes, countryYears, borders}) {
+  // ==================================================
+  // 1. SETTINGS AND FORMATTING
+  // ==================================================
+  const W = 1000, H = 500;
+  const playbackSeconds = 45;
+  const START = Date.UTC(1990, 0, 1);
+  const END = Date.UTC(2024, 0, 1) - 1;
+
+  const fmt = d3.format(",.0f");
+
+  function showNumber(value, digits = 0) {
+    return value == null
+      ? "Unknown"
+      : d3.format(`,.${digits}f`)(value);
+  }
+
+  function showGDP(value) {
+    return value == null
+      ? "GDP unavailable"
+      : `GDP: $${d3.format(".3s")(value).replace("G", "B")}`;
+  }
+
+  function showGrowth(value) {
+    if (value == null) return "Real growth unavailable";
+    if (value > 0) return `▲ Real growth: +${d3.format(".1f")(value)}%`;
+    if (value < 0) return `▼ Real growth: ${d3.format(".1f")(value)}%`;
+    return "Real growth: 0.0%";
+  }
+
+  function growthColor(value) {
+    return value == null || value === 0
+      ? "#cbd5e1"
+      : value > 0 ? "#4ade80" : "#f87171";
+  }
+
+  function compactGDP(gdp, growth) {
+    const label = showGDP(gdp);
+    if (growth == null) return label;
+
+    const triangle = growth > 0 ? "▲ " : growth < 0 ? "▼ " : "";
+    const percentage = growth === 0
+      ? "0.0%"
+      : `${d3.format("+.1f")(growth)}%`;
+
+    return `${triangle}${label} (${percentage})`;
+  }
+
+  // ==================================================
+  // 2. COUNTRY-YEAR LOOKUPS
+  // ==================================================
+  const countryYear = new Map(
+    countryYears.map(d => [`${d.iso3}|${d.year}`, d])
+  );
+
+  const countryNames = new Map(
+    countryYears.map(d => [d.iso3, d.country])
+  );
+
+  function getGDP(iso3, year) {
+    return countryYear.get(`${iso3}|${year}`)?.gdp ?? null;
+  }
+
+  function getGrowth(iso3, year) {
+    // Values are percentages already: 2.1 means 2.1%.
+    return countryYear.get(`${iso3}|${year}`)?.gdp_growth ?? null;
+  }
+
+  // ==================================================
+  // 3. EARTHQUAKE RECORDS
+  // ==================================================
+  const records = earthquakes.map(d => ({
+    ...d,
+    // Times are UTC. Quakes without an exact time are placed on January 1.
+    timestamp: d.time
+      ? Date.parse(d.time.replace(" ", "T") + "Z")
+      : Date.UTC(d.year, 0, 1),
+    approximateTime: !d.time,
+    country: d.country ?? "Unassigned",
+    location: d.place || d.location_name || "Location unavailable"
+  }));
+
+  // ==================================================
+  // 4. COUNTRY-YEAR DEATH TOTALS
+  // ==================================================
+  const yearly = new Map();
+  const trajectories = new Map();
+  let maximumAnnualDeaths = 1;
+
+  const grouped = d3.group(
+    records.filter(d => d.iso3),
+    d => d.iso3,
+    d => d.year
+  );
+
+  for (const [iso3, years] of grouped) {
+    const trajectory = [];
+
+    for (const [year, rows] of years) {
+      rows.sort((a, b) => a.timestamp - b.timestamp);
+
+      const timestamps = [];
+      const deathTotals = [0];
+      const reportedCounts = [0];
+
+      for (const row of rows) {
+        const reported = row.deaths != null;
+
+        timestamps.push(row.timestamp);
+
+        deathTotals.push(
+          deathTotals[deathTotals.length - 1] +
+          (reported ? row.deaths : 0)
+        );
+
+        reportedCounts.push(
+          reportedCounts[reportedCounts.length - 1] +
+          (reported ? 1 : 0)
+        );
+      }
+
+      const reported = reportedCounts[reportedCounts.length - 1];
+
+      const deaths = reported
+        ? deathTotals[deathTotals.length - 1]
+        : null;
+
+      yearly.set(`${iso3}|${year}`, {
+        timestamps,
+        deathTotals,
+        reportedCounts
+      });
+
+      maximumAnnualDeaths = Math.max(
+        maximumAnnualDeaths,
+        deaths ?? 0
+      );
+
+      const gdp = getGDP(iso3, year);
+
+      if (gdp > 0 && deaths != null) {
+        trajectory.push({
+          year,
+          gdp,
+          growth: getGrowth(iso3, year),
+          deaths,
+          events: rows.length,
+          reported
+        });
+      }
+    }
+
+    trajectories.set(
+      iso3,
+      trajectory.sort((a, b) => a.year - b.year)
+    );
+  }
+
+  function currentImpact(iso3) {
+    const year = new Date(currentTime).getUTCFullYear();
+    const group = yearly.get(`${iso3}|${year}`);
+
+    if (!group) {
+      return {events: 0, reported: 0, deaths: null};
+    }
+
+    const count = d3.bisectRight(group.timestamps, currentTime);
+    const reported = group.reportedCounts[count];
+
+    return {
+      events: count,
+      reported,
+      deaths: reported ? group.deathTotals[count] : null
+    };
+  }
+
+  function impactText(impact) {
+    if (!impact.events) return "No earthquake records yet this year";
+    if (!impact.reported) return "Reported deaths: unknown";
+
+    return `Reported deaths: ${fmt(impact.deaths)} ` +
+      `(${impact.reported}/${impact.events} records with death counts)`;
+  }
+
+  // ==================================================
+  // 5. PAGE AND CONTROLS
+  // ==================================================
+  const root = document.createElement("div");
+
+  root.style.cssText =
+    "font-family:system-ui,sans-serif;max-width:1000px;color:#222";
+
+  function el(tag, text, parent = root) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  el("h2", "Earthquakes, GDP, and reported deaths · 1990–2023");
+
+  el(
+    "p",
+    "Scroll to zoom · Drag to pan · Hover for details · Click an earthquake or country for its trajectory"
+  ).style.cssText = "font-size:13px;color:#555";
+
+  const controls = el("div");
+
+  controls.style.cssText =
+    "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0";
+
+  function button(text) {
+    const b = el("button", text, controls);
+
+    b.style.cssText =
+      "padding:7px 12px;cursor:pointer;background:white;border:1px solid #bbb;border-radius:5px";
+
+    return b;
+  }
+
+  const playButton = button("▶ Play");
+  const restartButton = button("Restart");
+  const allButton = button("Show all");
+  const resetButton = button("Reset zoom");
+
+  const dateLabel = el("strong", "", controls);
+
+  dateLabel.style.cssText =
+    "margin-left:8px;font-variant-numeric:tabular-nums";
+
+  const slider = el("input");
+  slider.type = "range";
+  slider.min = START;
+  slider.max = END;
+  slider.step = 1;
+  slider.value = END;
+  slider.setAttribute("aria-label", "Animation date");
+  slider.style.width = "100%";
+
+  const status = el("p");
+  status.style.cssText = "font-size:12px;color:#555";
+
+  const legendHolder = el("div");
+
+  const mapWrapper = el("div");
+  mapWrapper.style.position = "relative";
+
+  const canvas = el("canvas", null, mapWrapper);
+
+  canvas.style.cssText =
+    "display:block;width:100%;height:auto;cursor:grab;touch-action:none;border-radius:6px";
+
+  const tooltip = el("div", null, mapWrapper);
+
+  tooltip.style.cssText = `
+    display:none;position:absolute;pointer-events:none;
+    background:rgba(255,255,255,.98);border:1px solid #ccc;
+    border-radius:6px;padding:10px;font-size:12px;line-height:1.5;
+    white-space:pre-line;max-width:290px;box-shadow:0 2px 10px #0003;
+    z-index:10;
+  `;
+
+  const selectionInfo = el("div");
+
+  selectionInfo.style.cssText =
+    "margin-top:12px;padding:12px;background:#f1f5f9;border-radius:6px;font-size:14px";
+
+  const selectedTitle = el(
+    "div",
+    "Select a country for its current economic information.",
+    selectionInfo
+  );
+
+  const selectedGDP = el("div", "", selectionInfo);
+  const selectedImpact = el("div", "", selectionInfo);
+
+  const detailHeading = el(
+    "h3",
+    "Selected country: full 1990–2023 trajectory"
+  );
+
+  const detail = el("div");
+
+  // ==================================================
+  // 6. MAP PROJECTION AND COLORS
+  // ==================================================
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
+  canvas.width = W * ratio;
+  canvas.height = H * ratio;
+
+  const ctx = canvas.getContext("2d");
+
+  const projection = d3.geoNaturalEarth1().fitExtent(
+    [[12, 12], [W - 12, H - 12]],
+    {type: "Sphere"}
+  );
+
+  const points = records.map(d => {
+    const [x, y] = projection([d.longitude, d.latitude]);
+    return {...d, x, y};
+  }).sort((a, b) => a.timestamp - b.timestamp);
+
+  const times = points.map(d => d.timestamp);
+
+  const magnitudes = points
+    .map(d => d.mag)
+    .filter(d => d != null);
+
+  const magMin = Math.min(5, d3.min(magnitudes) ?? 5);
+  const magMax = Math.max(magMin + 0.1, d3.max(magnitudes) ?? 9);
+
+  const magnitudeColor = d3.scaleSequential(d3.interpolateYlOrRd)
+    .domain([magMin, magMax])
+    .clamp(true);
+
+  const deathColor = d3.scaleSequentialSymlog(d3.interpolatePurples)
+    .constant(10)
+    .domain([0, maximumAnnualDeaths])
+    .clamp(true);
+
+  for (const p of points) {
+    p.color = p.mag == null ? "#aeb6c2" : magnitudeColor(p.mag);
+  }
+
+  const tree = d3.quadtree()
+    .x(d => d.x)
+    .y(d => d.y)
+    .addAll(points);
+
+  const projectedPath = d3.geoPath(projection);
+
+  const mapCountries = borders.features.map(feature => {
+    const [labelX, labelY] = projection(d3.geoCentroid(feature));
+    const iso3 = feature.properties.iso3;
+
+    return {
+      feature,
+      iso3,
+      name: countryNames.get(iso3),
+      path: new Path2D(projectedPath(feature) || ""),
+      labelX,
+      labelY,
+      area: d3.geoArea(feature)
+    };
+  });
+
+  // ==================================================
+  // 7. LEGENDS
+  // ==================================================
+  const legend = d3.create("svg")
+    .attr("viewBox", [0, 0, W, 136])
+    .style("width", "100%")
+    .style("display", "block");
+
+  function gradientLegend(x, title, color, scale, ticks, format) {
+    const g = legend.append("g")
+      .attr("transform", `translate(${x},0)`);
+
+    g.append("text")
+      .attr("y", 14)
+      .attr("font-size", 12)
+      .attr("font-weight", 600)
+      .text(title);
+
+    for (let i = 0; i < 280; i++) {
+      g.append("rect")
+        .attr("x", i)
+        .attr("y", 22)
+        .attr("width", 1.2)
+        .attr("height", 11)
+        .attr("fill", color(scale.invert(i)));
+    }
+
+    const axis = d3.axisBottom(scale)
+      .tickFormat(format)
+      .tickSizeOuter(0)
+      .tickPadding(6);
+
+    if (ticks) axis.tickValues(ticks);
+    else axis.ticks(5);
+
+    g.append("g")
+      .attr("transform", "translate(0,33)")
+      .call(axis)
+      .call(g => g.select(".domain").remove());
+  }
+
+  gradientLegend(
+    12,
+    "Earthquake magnitude",
+    magnitudeColor,
+    d3.scaleLinear().domain([magMin, magMax]).range([0, 280]),
+    null,
+    d3.format(".1f")
+  );
+
+  gradientLegend(
+    410,
+    "Country: reported deaths this year to date",
+    deathColor,
+    d3.scaleSymlog()
+      .constant(10)
+      .domain([0, maximumAnnualDeaths])
+      .range([0, 280]),
+    [0, 10, 100, 1000, 10000, 100000, 1000000]
+      .filter(d => d <= maximumAnnualDeaths),
+    d3.format("~s")
+  );
+
+  [
+    "Purple = reported deaths · Gray = events with unknown deaths · Slate = no records yet this year",
+    "GDP amount: current US dollars. Green ▲ / red ▼ and the percentage indicate annual real GDP growth.",
+    "Labels appear as you zoom and are hidden where the current year's GDP is unavailable."
+  ].forEach((text, i) => {
+    legend.append("text")
+      .attr("x", 12)
+      .attr("y", 82 + i * 20)
+      .attr("font-size", 12)
+      .attr("fill", "#555")
+      .text(text);
+  });
+
+  legendHolder.append(legend.node());
+
+  // ==================================================
+  // 8. ANIMATION STATE AND STATUS
+  // ==================================================
+  let transform = d3.zoomIdentity;
+  let currentTime = END;
+  let playing = false;
+  let timer = null;
+  let frame = null;
+  let selectedISO3 = null;
+  let selectedEvent = null;
+  let pulses = [];
+
+  const visibleCount = () => d3.bisectRight(times, currentTime);
+
+  function updateUI() {
+    const year = new Date(currentTime).getUTCFullYear();
+
+    slider.value = currentTime;
+
+    dateLabel.textContent = d3.utcFormat("%Y-%m-%d")(
+      new Date(currentTime)
+    );
+
+    status.textContent =
+      `${fmt(visibleCount())} / ${fmt(points.length)} mapped events visible · ` +
+      `Country deaths reset each January · GDP and growth year: ${year}`;
+
+    if (!selectedISO3) return;
+
+    const gdp = getGDP(selectedISO3, year);
+    const growth = getGrowth(selectedISO3, year);
+
+    selectedTitle.textContent =
+      `${countryNames.get(selectedISO3) || selectedISO3} · ${year}`;
+
+    selectedGDP.textContent = compactGDP(gdp, growth);
+
+    selectedGDP.style.color =
+      growth == null || growth === 0
+        ? "#64748b"
+        : growth > 0 ? "#15803d" : "#b91c1c";
+
+    selectedImpact.textContent = impactText(
+      currentImpact(selectedISO3)
+    );
+  }
+
+  // ==================================================
+  // 9. DRAW MAP
+  // ==================================================
+  function drawMap() {
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.fillStyle = "#172638";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(transform.x, transform.y);
+    ctx.scale(transform.k, transform.k);
+
+    for (const c of mapCountries) {
+      const impact = currentImpact(c.iso3);
+
+      ctx.fillStyle = !impact.events
+        ? "#43536a"
+        : !impact.reported
+          ? "#858b96"
+          : deathColor(impact.deaths);
+
+      ctx.fill(c.path);
+
+      ctx.strokeStyle =
+        c.iso3 === selectedISO3 ? "#fff" : "#718096";
+
+      ctx.lineWidth =
+        (c.iso3 === selectedISO3 ? 1.8 : 0.5) / transform.k;
+
+      ctx.stroke(c.path);
+    }
+
+    ctx.restore();
+
+    const count = visibleCount();
+    ctx.globalAlpha = 0.85;
+
+    for (let i = 0; i < count; i++) {
+      const p = points[i];
+      const [x, y] = transform.apply([p.x, p.y]);
+
+      if (
+        x < -5 || x > W + 5 ||
+        y < -5 || y > H + 5
+      ) continue;
+
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+
+    const now = performance.now();
+
+    pulses = pulses.filter(p => now - p.born < 800);
+
+    for (const pulse of pulses) {
+      const age = (now - pulse.born) / 800;
+      const [x, y] = transform.apply([
+        pulse.point.x,
+        pulse.point.y
+      ]);
+
+      ctx.beginPath();
+      ctx.arc(x, y, 3 + 12 * age, 0, Math.PI * 2);
+      ctx.strokeStyle = pulse.point.color;
+      ctx.globalAlpha = 1 - age;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = 1;
+
+    if (selectedEvent && selectedEvent.timestamp <= currentTime) {
+      const [x, y] = transform.apply([
+        selectedEvent.x,
+        selectedEvent.y
+      ]);
+
+      ctx.beginPath();
+      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    drawLabels();
+  }
+
+  // ==================================================
+  // 10. COMPACT TWO-LINE MAP LABELS
+  // ==================================================
+  function drawLabels() {
+    const year = new Date(currentTime).getUTCFullYear();
+
+    const fontSize = Math.min(
+      12,
+      9 + Math.max(0, Math.log2(transform.k)) * 0.6
+    );
+
+    const candidates = mapCountries
+      .filter(c =>
+        c.iso3 === selectedISO3 ||
+        (
+          transform.k >= 1.8 &&
+          (transform.k >= 4 || c.area > 0.005)
+        )
+      )
+      .sort((a, b) =>
+        Number(b.iso3 === selectedISO3) -
+        Number(a.iso3 === selectedISO3) ||
+        b.area - a.area
+      );
+
+    const occupied = [];
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "#172638";
+
+    for (const c of candidates) {
+      const gdp = getGDP(c.iso3, year);
+      if (gdp == null) continue;
+
+      const [x, y] = transform.apply([
+        c.labelX,
+        c.labelY
+      ]);
+
+      if (
+        !Number.isFinite(x) ||
+        !Number.isFinite(y) ||
+        x < 0 || x > W ||
+        y < 0 || y > H
+      ) continue;
+
+      const growth = getGrowth(c.iso3, year);
+      const gdpText = compactGDP(gdp, growth);
+
+      ctx.font = `600 ${fontSize}px system-ui`;
+      const nameWidth = ctx.measureText(c.name).width;
+
+      ctx.font = `${fontSize - 0.5}px system-ui`;
+      const gdpWidth = ctx.measureText(gdpText).width;
+
+      const halfWidth =
+        Math.max(nameWidth, gdpWidth) / 2 + 7;
+
+      const box = {
+        left: x - halfWidth,
+        right: x + halfWidth,
+        top: y - 17,
+        bottom: y + 17
+      };
+
+      const overlaps = occupied.some(b =>
+        box.left < b.right &&
+        box.right > b.left &&
+        box.top < b.bottom &&
+        box.bottom > b.top
+      );
+
+      if (overlaps) continue;
+
+      occupied.push(box);
+
+      ctx.font = `600 ${fontSize}px system-ui`;
+      ctx.fillStyle = "#fff";
+      ctx.strokeText(c.name, x, y - 6);
+      ctx.fillText(c.name, x, y - 6);
+
+      ctx.font = `${fontSize - 0.5}px system-ui`;
+      ctx.fillStyle = growthColor(growth);
+      ctx.strokeText(gdpText, x, y + 7);
+      ctx.fillText(gdpText, x, y + 7);
+    }
+  }
+
+  function scheduleDraw() {
+    if (frame != null) return;
+
+    frame = requestAnimationFrame(() => {
+      frame = null;
+      drawMap();
+    });
+  }
+
+  // ==================================================
+  // 11. PLAYBACK CONTROLS
+  // ==================================================
+  function pause() {
+    playing = false;
+    timer?.stop();
+    timer = null;
+    pulses = [];
+    playButton.textContent = "▶ Play";
+    scheduleDraw();
+  }
+
+  function setTime(value) {
+    currentTime = Math.max(START, Math.min(END, value));
+    tooltip.style.display = "none";
+    updateUI();
+    scheduleDraw();
+  }
+
+  function play() {
+    if (!points.length) return;
+    if (currentTime >= END) currentTime = START;
+
+    playing = true;
+    playButton.textContent = "❚❚ Pause";
+    tooltip.style.display = "none";
+
+    const initialTime = currentTime;
+    const rate = (END - START) / (playbackSeconds * 1000);
+
+    let previousCount = visibleCount();
+    let lastFrame = -Infinity;
+
+    updateUI();
+
+    timer = d3.timer(elapsed => {
+      if (elapsed - lastFrame < 33) return;
+      lastFrame = elapsed;
+
+      currentTime = Math.min(
+        END,
+        initialTime + elapsed * rate
+      );
+
+      const count = visibleCount();
+      const now = performance.now();
+
+      for (let i = previousCount; i < count; i++) {
+        pulses.push({
+          point: points[i],
+          born: now
+        });
+      }
+
+      previousCount = count;
+      updateUI();
+      drawMap();
+
+      if (currentTime >= END) pause();
+    });
+  }
+
+  playButton.onclick = () => playing ? pause() : play();
+
+  restartButton.onclick = () => {
+    pause();
+    setTime(START);
+    play();
+  };
+
+  allButton.onclick = () => {
+    pause();
+    setTime(END);
+  };
+
+  slider.oninput = () => {
+    pause();
+    setTime(Number(slider.value));
+  };
+
+  // ==================================================
+  // 12. ZOOM AND HIT TESTING
+  // ==================================================
+  const canvasSelection = d3.select(canvas);
+
+  const zoom = d3.zoom()
+    .scaleExtent([1, 12])
+    .extent([[0, 0], [W, H]])
+    .translateExtent([[0, 0], [W, H]])
+    .on("zoom", event => {
+      transform = event.transform;
+      tooltip.style.display = "none";
+      scheduleDraw();
+    });
+
+  canvasSelection.call(zoom);
+
+  resetButton.onclick = () => {
+    canvasSelection.transition()
+      .duration(350)
+      .call(zoom.transform, d3.zoomIdentity);
+  };
+
+  function pointer(event) {
+    const rect = canvas.getBoundingClientRect();
+
+    return [
+      (event.clientX - rect.left) * W / rect.width,
+      (event.clientY - rect.top) * H / rect.height
+    ];
+  }
+
+  function nearestVisible(event) {
+    const [sx, sy] = pointer(event);
+    const [x, y] = transform.invert([sx, sy]);
+
+    let best = null;
+    let radius = 8 / transform.k;
+
+    tree.visit((node, x0, y0, x1, y1) => {
+      if (
+        x0 > x + radius || x1 < x - radius ||
+        y0 > y + radius || y1 < y - radius
+      ) return true;
+
+      if (!node.length) {
+        let leaf = node;
+
+        do {
+          const p = leaf.data;
+
+          if (p.timestamp <= currentTime) {
+            const distance = Math.hypot(
+              p.x - x,
+              p.y - y
+            );
+
+            if (distance <= radius) {
+              radius = distance;
+              best = p;
+            }
+          }
+
+          leaf = leaf.next;
+        } while (leaf);
+      }
+
+      return false;
+    });
+
+    return best;
+  }
+
+  function countryAt(event) {
+    const [sx, sy] = pointer(event);
+    const [x, y] = transform.invert([sx, sy]);
+    const coordinates = projection.invert([x, y]);
+
+    if (
+      !coordinates ||
+      !coordinates.every(Number.isFinite)
+    ) return null;
+
+    const check = projection(coordinates);
+
+    if (
+      !check ||
+      Math.hypot(check[0] - x, check[1] - y) > 1
+    ) return null;
+
+    return mapCountries.find(c =>
+      d3.geoContains(c.feature, coordinates)
+    ) ?? null;
+  }
+
+  function showTooltip(event, lines) {
+    tooltip.textContent = lines.join("\n");
+    tooltip.style.display = "block";
+
+    const rect = canvas.getBoundingClientRect();
+
+    tooltip.style.left = `${Math.max(
+      0,
+      Math.min(
+        event.clientX - rect.left + 12,
+        rect.width - 305
+      )
+    )}px`;
+
+    tooltip.style.top = `${Math.max(
+      0,
+      Math.min(
+        event.clientY - rect.top + 12,
+        rect.height - tooltip.offsetHeight
+      )
+    )}px`;
+  }
+
+  canvasSelection
+    .on("mousemove.tooltip", event => {
+      if (event.buttons || playing) return;
+
+      const p = nearestVisible(event);
+      const year = new Date(currentTime).getUTCFullYear();
+
+      if (p) {
+        canvas.style.cursor = p.iso3 ? "pointer" : "grab";
+
+        showTooltip(event, [
+          p.country,
+          p.location,
+
+          p.approximateTime
+            ? `Year: ${p.year} — exact date unavailable`
+            : `UTC: ${d3.utcFormat("%Y-%m-%d %H:%M:%S")(
+                new Date(p.timestamp)
+              )}`,
+
+          `Magnitude: ${showNumber(p.mag, 1)}`,
+          `Deaths: ${showNumber(p.deaths)}`,
+          `Injuries: ${showNumber(p.injuries)}`,
+          `Damage (million US$): ${showNumber(p.damage_musd, 1)}`,
+          `Event-year ${showGDP(p.gdp)}`,
+          `Event-year ${showGrowth(p.gdp_growth)}`,
+
+          p.iso3
+            ? "Click for the country's full trajectory"
+            : "Country assignment unavailable"
+        ]);
+
+        return;
+      }
+
+      const c = countryAt(event);
+
+      if (c) {
+        canvas.style.cursor = "pointer";
+
+        showTooltip(event, [
+          c.name,
+          `Animation year: ${year}`,
+          showGDP(getGDP(c.iso3, year)),
+          showGrowth(getGrowth(c.iso3, year)),
+          impactText(currentImpact(c.iso3)),
+          "Death shading covers this year up to the displayed date."
+        ]);
+      } else {
+        canvas.style.cursor = "grab";
+        tooltip.style.display = "none";
+      }
+    })
+
+    .on("mouseleave.tooltip", () => {
+      tooltip.style.display = "none";
+    })
+
+    .on("click.country", event => {
+      const p = nearestVisible(event);
+      const c = p ? null : countryAt(event);
+      const iso3 = p?.iso3 ?? c?.iso3;
+
+      if (!iso3) return;
+
+      pause();
+
+      selectedISO3 = iso3;
+      selectedEvent = p;
+
+      updateUI();
+      scheduleDraw();
+
+      drawDetail(iso3, countryNames.get(iso3) || iso3);
+    });
+
+  // ==================================================
+  // 13. CONNECTED SCATTERPLOT
+  // ==================================================
+  function drawDetail(iso3, name) {
+    detail.replaceChildren();
+
+    detailHeading.textContent =
+      `${name}: GDP and annual reported earthquake deaths`;
+
+    const note = document.createElement("p");
+    note.style.cssText = "font-size:13px;color:#555";
+
+    note.textContent =
+      "Full 1990–2023 trajectory, independent of the map timeline. " +
+      "GDP is in current US dollars. Missing deaths are not zero; unavailable years are skipped.";
+
+    detail.append(note);
+
+    const values = trajectories.get(iso3) || [];
+
+    if (!values.length) {
+      const message = document.createElement("p");
+
+      message.textContent =
+        "No country-years have both positive GDP and reported deaths.";
+
+      detail.append(message);
+      return;
+    }
+
+    const h = 420;
+    const margin = {
+      top: 30,
+      right: 55,
+      bottom: 65,
+      left: 85
+    };
+
+    let [minGDP, maxGDP] = d3.extent(values, d => d.gdp);
+
+    if (minGDP === maxGDP) {
+      minGDP /= 1.2;
+      maxGDP *= 1.2;
+    }
+
+    const x = d3.scaleLog()
+      .domain([minGDP, maxGDP])
+      .nice()
+      .range([margin.left, W - margin.right]);
+
+    const y = d3.scaleSymlog()
+      .constant(10)
+      .domain([
+        0,
+        Math.max(1, d3.max(values, d => d.deaths))
+      ])
+      .nice()
+      .range([h - margin.bottom, margin.top]);
+
+    const svg = d3.create("svg")
+      .attr("viewBox", [0, 0, W, h])
+      .style("display", "block")
+      .style("width", "100%")
+      .style("height", "auto");
+
+    svg.append("g")
+      .attr(
+        "transform",
+        `translate(0,${h - margin.bottom})`
+      )
+      .call(d3.axisBottom(x).ticks(6, "~s"));
+
+    svg.append("g")
+      .attr(
+        "transform",
+        `translate(${margin.left},0)`
+      )
+      .call(d3.axisLeft(y).ticks(6, "~s"));
+
+    svg.append("text")
+      .attr(
+        "x",
+        (margin.left + W - margin.right) / 2
+      )
+      .attr("y", h - 15)
+      .attr("text-anchor", "middle")
+      .attr("font-size", 13)
+      .text("GDP (current US$, log scale)");
+
+    svg.append("text")
+      .attr("transform", "rotate(-90)")
+      .attr(
+        "x",
+        -(margin.top + h - margin.bottom) / 2
+      )
+      .attr("y", 18)
+      .attr("text-anchor", "middle")
+      .attr("font-size", 13)
+      .text("Annual reported deaths (symlog scale)");
+
+    svg.append("path")
+      .datum(values)
+      .attr("fill", "none")
+      .attr("stroke", "#2563eb")
+      .attr("stroke-width", 2)
+      .attr(
+        "d",
+        d3.line()
+          .x(d => x(d.gdp))
+          .y(d => y(d.deaths))
+      );
+
+    const dots = svg.append("g")
+      .selectAll("circle")
+      .data(values)
+      .join("circle")
+      .attr("cx", d => x(d.gdp))
+      .attr("cy", d => y(d.deaths))
+      .attr("r", 4.5)
+      .attr("fill", "#2563eb")
+      .attr("stroke", "white")
+      .attr("stroke-width", 1);
+
+    dots.append("title")
+      .text(d => [
+        name,
+        `Year: ${d.year}`,
+        `GDP: $${fmt(d.gdp)}`,
+        showGrowth(d.growth),
+        `Reported deaths: ${fmt(d.deaths)}`,
+        `Earthquake records: ${d.events}`,
+        `Records with death counts: ${d.reported}`
+      ].join("\n"));
+
+    const endpoints = values.length === 1
+      ? values
+      : [values[0], values[values.length - 1]];
+
+    svg.append("g")
+      .selectAll("text")
+      .data(endpoints)
+      .join("text")
+      .attr("x", d => x(d.gdp))
+      .attr("y", d => y(d.deaths) - 11)
+      .attr("text-anchor", "middle")
+      .attr("font-size", 11)
+      .text(d => d.year);
+
+    detail.append(svg.node());
+  }
+
+
+  // ==================================================
+  // 14. HDI COMPARISON: FULL PERIOD, INDEPENDENT OF PLAYBACK
+  // ==================================================
+  const comparison = el("section");
+  comparison.style.cssText = "margin-top:30px;border-top:1px solid #ccc;padding-top:18px";
+  el("h3", "Human development and reported earthquake fatalities", comparison);
+  el("p", "Compare earthquakes of similar magnitude across event-year HDI groups. This view always covers 1990–2023 and is independent of map playback. Click an event to locate it on the map and open its country trajectory.", comparison);
+
+  const filterRow = el("div", null, comparison);
+  filterRow.style.cssText = "display:flex;gap:16px;flex-wrap:wrap;align-items:center";
+  function magnitudeInput(label, value) {
+    const holder = el("label", label + " ", filterRow);
+    const input = el("input", null, holder);
+    input.type = "number";
+    input.min = 0;
+    input.max = 10;
+    input.step = 0.1;
+    input.value = value;
+    input.style.cssText = "width:70px;padding:6px";
+    return input;
+  }
+  const minMagnitudeInput = magnitudeInput("Minimum magnitude", 6.0);
+  const maxMagnitudeInput = magnitudeInput("Maximum magnitude (exclusive)", 7.0);
+  const comparisonStatus = el("p", "", comparison);
+  comparisonStatus.setAttribute("role", "status");
+  const comparisonTable = el("div", null, comparison);
+  const comparisonChart = el("div", null, comparison);
+  comparisonChart.style.position = "relative";
+  const comparisonSelection = el("p", "No event selected in the comparison.", comparison);
+  const comparisonTooltip = el("div", null, comparisonChart);
+  comparisonTooltip.style.cssText = "display:none;position:absolute;pointer-events:none;background:white;border:1px solid #aaa;padding:10px;border-radius:5px;white-space:pre-line;font-size:12px;z-index:20;max-width:280px";
+
+  el("p", "Boxes show the middle 50% of reported fatality counts; the line is the median. Whiskers extend to observations within 1.5 × the interquartile range. Dots show individual events, including outliers. The symlog axis is approximately linear near zero and logarithmic for larger counts. Horizontal jitter separates overlapping dots and has no data meaning.", comparison).style.cssText = "font-size:12px;color:#555";
+  el("p", "Missing fatalities remain unknown, not zero. Comparisons describe records with available magnitude, event-year HDI and reported fatalities. Country-level HDI does not measure local exposure or preparedness, and these comparisons cannot establish causation. Small groups may have unstable summaries.", comparison).style.cssText = "font-size:12px;color:#555";
+
+  // Groups come from the hdi_group column in earthquakes_master.csv
+  const hdiGroups = ["Low", "Medium", "High", "Very High"];
+  const hdiColors = new Map([
+    ["Low", "#7b3294"], ["Medium", "#c2a5cf"],
+    ["High", "#80cdc1"], ["Very High", "#008837"]
+  ]);
+  el("p", "HDI groups: Low < 0.550; Medium 0.550–<0.700; High 0.700–<0.800; Very High ≥ 0.800.", comparison).style.cssText = "font-size:12px;color:#555";
+
+  // Use an ordinal key so repeated source IDs do not merge events.
+  const comparisonRecords = records.map((d, key) => ({...d, key}));
+  let comparisonSelectedKey = null;
+
+  function locateComparisonEvent(d) {
+    pause();
+    // Preserve later dates, or advance playback so the selected event is visible.
+    setTime(Math.max(currentTime, Math.min(END, d.timestamp)));
+    selectedISO3 = d.iso3;
+    const [x, y] = projection([d.longitude, d.latitude]);
+    selectedEvent = {...d, x, y};
+    canvasSelection.interrupt();
+    canvasSelection.call(zoom.transform,
+      d3.zoomIdentity.translate(W / 2, H / 2).scale(3).translate(-x, -y));
+    if (d.iso3) {
+      updateUI();
+      drawDetail(d.iso3, countryNames.get(d.iso3) || d.country);
+    } else {
+      selectedTitle.textContent = "Country assignment unavailable for the selected event.";
+      selectedGDP.textContent = "";
+      selectedImpact.textContent = "";
+      detailHeading.textContent = "Country trajectory unavailable";
+      detail.replaceChildren();
+    }
+    comparisonSelectedKey = d.key;
+    comparisonSelection.textContent = `${d.country} · ${d.year} · M${showNumber(d.mag, 1)} · HDI ${showNumber(d.hdi, 3)} · ${fmt(d.deaths)} reported deaths. Selected event is marked by a white ring on the map above.`;
+    scheduleDraw();
+    renderComparison();
+  }
+
+  function jitter(key) {
+    // Stable deterministic jitter avoids dots moving when filters change.
+    let n = Math.imul(key + 1, 2654435761) >>> 0;
+    n ^= n >>> 16;
+    return ((n >>> 0) / 4294967295 - 0.5) * 0.62;
+  }
+
+  function renderComparison() {
+    comparisonChart.querySelector("svg")?.remove();
+    comparisonTooltip.style.display = "none";
+    comparisonTable.replaceChildren();
+    comparisonChart.querySelectorAll("p").forEach(n => n.remove());
+    const lower = Number(minMagnitudeInput.value);
+    const upper = Number(maxMagnitudeInput.value);
+    if (!minMagnitudeInput.value || !maxMagnitudeInput.value ||
+        !Number.isFinite(lower) || !Number.isFinite(upper) ||
+        lower < 0 || upper > 10 || lower >= upper) {
+      comparisonStatus.textContent = "Enter a valid magnitude range: 0 ≤ minimum < maximum ≤ 10.";
+      return;
+    }
+    const inRange = comparisonRecords.filter(d => d.mag != null && d.mag >= lower && d.mag < upper);
+    const withHDI = inRange.filter(d => d.hdi_group);
+    const observed = withHDI.filter(d => d.deaths != null);
+    const excludedMagnitude = comparisonRecords.filter(d => d.mag == null).length;
+    comparisonStatus.textContent = `Magnitude ${lower.toFixed(1)} ≤ M < ${upper.toFixed(1)}: ${fmt(inRange.length)} records; ${fmt(inRange.length - withHDI.length)} excluded for missing HDI; ${fmt(observed.length)} have reported fatality counts. ${fmt(excludedMagnitude)} records in the full period lack magnitude and cannot enter a range.`;
+
+    const summaries = hdiGroups.map(group => {
+      const rows = withHDI.filter(d => d.hdi_group === group);
+      const values = rows.filter(d => d.deaths != null);
+      const sorted = values.map(d => d.deaths).sort(d3.ascending);
+      if (!sorted.length) return {group, rows, values, n:0};
+      const q1 = d3.quantileSorted(sorted, 0.25);
+      const median = d3.quantileSorted(sorted, 0.5);
+      const q3 = d3.quantileSorted(sorted, 0.75);
+      const iqr = q3 - q1;
+      return {group, rows, values, n:sorted.length, q1, median, q3,
+        low:sorted.find(v => v >= q1 - 1.5 * iqr),
+        high:sorted.slice().reverse().find(v => v <= q3 + 1.5 * iqr)};
+    });
+    const table = el("table", null, comparisonTable);
+    table.style.cssText = "border-collapse:collapse;width:100%;font-size:13px;margin:12px 0";
+    const header = el("tr", null, el("thead", null, table));
+    for (const label of ["HDI group", "Records", "Reported fatalities", "Unknown fatalities", "Median deaths"])
+      el("th", label, header).style.cssText = "text-align:left;padding:7px;border-bottom:1px solid #aaa";
+    const body = el("tbody", null, table);
+    for (const s of summaries) {
+      const row = el("tr", null, body);
+      const cells = [s.group, fmt(s.rows.length), `${fmt(s.n)}${s.n < 20 ? " (small sample)" : ""}`,
+        fmt(s.rows.length - s.n),
+        s.n ? d3.format(",.1f")(s.median) : "Unavailable"];
+      for (const value of cells) el("td", value, row).style.cssText = "padding:7px;border-bottom:1px solid #ddd";
+    }
+    if (!observed.length) {
+      el("p", "No events with HDI and reported fatalities in this magnitude range. Try another range.", comparisonChart);
+      return;
+    }
+    const height = 440;
+    const margin = {top:30, right:25, bottom:65, left:90};
+    const x = d3.scaleBand().domain(hdiGroups).range([margin.left, W-margin.right]).padding(0.25);
+    const y = d3.scaleSymlog().constant(10)
+      .domain([0, Math.max(1, d3.max(observed, d => d.deaths))]).nice()
+      .range([height-margin.bottom, margin.top]);
+    const svg = d3.create("svg").attr("viewBox", [0,0,W,height])
+      .attr("role", "img").attr("aria-label", "Reported earthquake fatalities by HDI group, with boxplots and selectable individual events")
+      .style("width", "100%").style("display", "block");
+    svg.append("g").attr("transform", `translate(${margin.left},0)`)
+      .call(d3.axisLeft(y).ticks(7,"~s"));
+    svg.append("g").attr("transform", `translate(0,${height-margin.bottom})`)
+      .call(d3.axisBottom(x).tickFormat(group => `${group} HDI`));
+    svg.append("text").attr("transform", "rotate(-90)")
+      .attr("x", -(margin.top+height-margin.bottom)/2).attr("y", 20)
+      .attr("text-anchor", "middle").attr("font-size", 13)
+      .text("Reported fatalities per event (symlog)");
+    const center = group => x(group)+x.bandwidth()/2;
+    for (const s of summaries) {
+      const cx = center(s.group), half = x.bandwidth()*0.22;
+      svg.append("text").attr("x",cx).attr("y",17).attr("text-anchor","middle")
+        .attr("font-size",12).text(`n = ${s.n}${s.n < 20 ? " · small sample" : ""}`);
+      if (!s.n) continue;
+      const g=svg.append("g").attr("stroke", "#333");
+      g.append("line").attr("x1",cx).attr("x2",cx).attr("y1",y(s.low)).attr("y2",y(s.high));
+      for (const value of [s.low,s.high]) g.append("line").attr("x1",cx-half/2).attr("x2",cx+half/2).attr("y1",y(value)).attr("y2",y(value));
+      g.append("rect").attr("x",cx-half).attr("width",half*2)
+        .attr("y",y(s.q3)).attr("height",Math.max(1,y(s.q1)-y(s.q3)))
+        .attr("fill",hdiColors.get(s.group)).attr("fill-opacity",0.25);
+      g.append("line").attr("x1",cx-half).attr("x2",cx+half)
+        .attr("y1",y(s.median)).attr("y2",y(s.median)).attr("stroke-width",2.5);
+    }
+    function eventText(d) {
+      return `${d.country}\n${d.location}\nYear: ${d.year}\nMagnitude: ${showNumber(d.mag,1)}\nHDI: ${showNumber(d.hdi,3)} (${d.hdi_group})\nReported deaths: ${fmt(d.deaths)}\nClick or press Enter to select this event on the map.`;
+    }
+    svg.append("g").selectAll("circle").data(observed).join("circle")
+      .attr("cx",d => center(d.hdi_group)+jitter(d.key)*x.bandwidth())
+      .attr("cy",d => y(d.deaths)).attr("r",d => d.key===comparisonSelectedKey ? 6 : 4)
+      .attr("fill",d => hdiColors.get(d.hdi_group)).attr("fill-opacity",0.65)
+      .attr("stroke",d => d.key===comparisonSelectedKey ? "#000" : "white")
+      .attr("stroke-width",d => d.key===comparisonSelectedKey ? 2 : 0.5)
+      .attr("tabindex",0).attr("role","button").attr("aria-label",eventText)
+      .style("cursor","pointer")
+      .on("pointermove", (event,d) => {
+        comparisonTooltip.textContent=eventText(d);
+        comparisonTooltip.style.display="block";
+        const rect=comparisonChart.getBoundingClientRect();
+        comparisonTooltip.style.left=`${Math.max(0,Math.min(event.clientX-rect.left+12,rect.width-290))}px`;
+        comparisonTooltip.style.top=`${Math.max(0,event.clientY-rect.top-comparisonTooltip.offsetHeight-10)}px`;
+      })
+      .on("pointerleave", () => comparisonTooltip.style.display="none")
+      .on("click", (event,d) => locateComparisonEvent(d))
+      .on("keydown", (event,d) => {
+        if (event.key === "Enter" || event.key === " ") {event.preventDefault();locateComparisonEvent(d);}
+      })
+      .append("title").text(eventText);
+    comparisonChart.append(svg.node());
+  }
+  minMagnitudeInput.oninput = renderComparison;
+  maxMagnitudeInput.oninput = renderComparison;
+  renderComparison();
+
+  // ==================================================
+  // 15. INITIALIZE
+  // ==================================================
+  el(
+    "p",
+    "Dots accumulate across years; country death shading resets annually. " +
+    "GDP and real growth are annual observations, not within-year estimates. " +
+    "The percentage in parentheses is real GDP growth. " +
+    "Missing growth is gray, not zero. Missing GDP hides the map label. " +
+    "Missing timestamps use January 1 of the recorded year. " +
+    "Death totals follow the master dataset's country assignments."
+  ).style.cssText = "font-size:12px;color:#666";
+
+  updateUI();
+  drawMap();
+
+  return root;
+}
