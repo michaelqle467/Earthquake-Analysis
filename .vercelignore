@@ -1,0 +1,11 @@
+# Upload only what the website needs: web/, vercel.json, and the three files it reads from data/
+/*
+!/web
+!/vercel.json
+!/data
+/web/node_modules
+/web/dist
+/data/*
+!/data/earthquakes_master.csv
+!/data/country_year.csv
+!/data/countries.geojson

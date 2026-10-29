@@ -33,4 +33,13 @@ npm run dev      # starts a local site; open the link it prints. Edits show up o
 npm run build    # optional: builds the final site into web/dist, as Vercel does
 ```
 
-Vercel builds and publishes the site on every push to `main`. The settings are in `vercel.json`.
+## Publish the website
+
+The site is live at https://earthquake-inequality.vercel.app. It doesn't update on push (Vercel's free plan can't connect to the school's GitHub organization), so publish changes from your computer, from the repo root:
+
+```
+npx vercel login          # first time only
+npx vercel deploy --prod
+```
+
+`vercel.json` tells Vercel how to build the site, and `.vercelignore` limits the upload to the files the site needs.
