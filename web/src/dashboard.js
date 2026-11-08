@@ -8,9 +8,11 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // 1. SETTINGS AND FORMATTING
   // ==================================================
   const W = 1000, H = 500;
-  const playbackSeconds = 45;
-  const START = Date.UTC(1990, 0, 1);
-  const END = Date.UTC(2024, 0, 1) - 1;
+  // The map steps through whole years: day-level detail adds noise,
+  // and HDI and the other country indicators are yearly anyway.
+  const START_YEAR = 1990;
+  const END_YEAR = 2023;
+  const msPerYear = 1000;
 
   const fmt = d3.format(",.0f");
 
@@ -79,38 +81,17 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     const trajectory = [];
 
     for (const [year, rows] of years) {
-      rows.sort((a, b) => a.timestamp - b.timestamp);
+      const reported = rows.filter(row => row.deaths != null).length;
 
-      const timestamps = [];
-      const deathTotals = [0];
-      const reportedCounts = [0];
-
-      for (const row of rows) {
-        const reported = row.deaths != null;
-
-        timestamps.push(row.timestamp);
-
-        deathTotals.push(
-          deathTotals[deathTotals.length - 1] +
-          (reported ? row.deaths : 0)
-        );
-
-        reportedCounts.push(
-          reportedCounts[reportedCounts.length - 1] +
-          (reported ? 1 : 0)
-        );
-      }
-
-      const reported = reportedCounts[reportedCounts.length - 1];
-
+      // A year with no death counts stays unknown, not zero.
       const deaths = reported
-        ? deathTotals[deathTotals.length - 1]
+        ? d3.sum(rows, row => row.deaths)
         : null;
 
       yearly.set(`${iso3}|${year}`, {
-        timestamps,
-        deathTotals,
-        reportedCounts
+        events: rows.length,
+        reported,
+        deaths
       });
 
       maximumAnnualDeaths = Math.max(
@@ -139,25 +120,12 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   }
 
   function currentImpact(iso3) {
-    const year = new Date(currentTime).getUTCFullYear();
-    const group = yearly.get(`${iso3}|${year}`);
-
-    if (!group) {
-      return {events: 0, reported: 0, deaths: null};
-    }
-
-    const count = d3.bisectRight(group.timestamps, currentTime);
-    const reported = group.reportedCounts[count];
-
-    return {
-      events: count,
-      reported,
-      deaths: reported ? group.deathTotals[count] : null
-    };
+    return yearly.get(`${iso3}|${currentYear}`) ??
+      {events: 0, reported: 0, deaths: null};
   }
 
   function impactText(impact) {
-    if (!impact.events) return "No earthquake records yet this year";
+    if (!impact.events) return "No earthquake records this year";
     if (!impact.reported) return "Reported deaths: unknown";
 
     return `Reported deaths: ${fmt(impact.deaths)} ` +
@@ -219,11 +187,11 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const slider = el("input");
   slider.type = "range";
-  slider.min = START;
-  slider.max = END;
+  slider.min = START_YEAR;
+  slider.max = END_YEAR;
   slider.step = 1;
-  slider.value = END;
-  slider.setAttribute("aria-label", "Animation date");
+  slider.value = END_YEAR;
+  slider.setAttribute("aria-label", "Map year");
   slider.style.width = "100%";
 
   const status = el("p");
@@ -287,9 +255,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const points = records.map(d => {
     const [x, y] = projection([d.longitude, d.latitude]);
     return {...d, x, y};
-  }).sort((a, b) => a.timestamp - b.timestamp);
+  }).sort((a, b) => a.year - b.year || a.timestamp - b.timestamp);
 
-  const times = points.map(d => d.timestamp);
+  const pointYears = points.map(d => d.year);
 
   const magnitudes = points
     .map(d => d.mag)
@@ -385,7 +353,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   gradientLegend(
     410,
-    "Country: reported deaths this year to date",
+    "Country: reported deaths that year",
     deathColor,
     d3.scaleSymlog()
       .constant(10)
@@ -397,7 +365,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   );
 
   [
-    "Purple = reported deaths · Gray = events with unknown deaths · Slate = no records yet this year"
+    "Purple = reported deaths · Gray = events with unknown deaths · Slate = no records that year"
   ].forEach((text, i) => {
     legend.append("text")
       .attr("x", 12)
@@ -413,7 +381,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // 8. ANIMATION STATE AND STATUS
   // ==================================================
   let transform = d3.zoomIdentity;
-  let currentTime = END;
+  let currentYear = END_YEAR;
   let playing = false;
   let timer = null;
   let frame = null;
@@ -421,20 +389,18 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   let selectedEvent = null;
   let pulses = [];
 
-  const visibleCount = () => d3.bisectRight(times, currentTime);
+  // Dots accumulate: every quake up to and including the current year.
+  const visibleCount = () => d3.bisectRight(pointYears, currentYear);
 
   function updateUI() {
-    const year = new Date(currentTime).getUTCFullYear();
+    const year = currentYear;
 
-    slider.value = currentTime;
-
-    dateLabel.textContent = d3.utcFormat("%Y-%m-%d")(
-      new Date(currentTime)
-    );
+    slider.value = year;
+    dateLabel.textContent = year;
 
     status.textContent =
-      `${fmt(visibleCount())} / ${fmt(points.length)} mapped events visible · ` +
-      `Country deaths reset each January`;
+      `${fmt(visibleCount())} / ${fmt(points.length)} mapped events through ${year} · ` +
+      `Country shading shows ${year} only`;
 
     if (!selectedISO3) return;
 
@@ -523,7 +489,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
     ctx.globalAlpha = 1;
 
-    if (selectedEvent && selectedEvent.timestamp <= currentTime) {
+    if (selectedEvent && selectedEvent.year <= currentYear) {
       const [x, y] = transform.apply([
         selectedEvent.x,
         selectedEvent.y
@@ -633,8 +599,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     scheduleDraw();
   }
 
-  function setTime(value) {
-    currentTime = Math.max(START, Math.min(END, value));
+  function setYear(value) {
+    currentYear = Math.max(START_YEAR, Math.min(END_YEAR, value));
     tooltip.style.display = "none";
     updateUI();
     scheduleDraw();
@@ -642,16 +608,16 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   function play() {
     if (!points.length) return;
-    if (currentTime >= END) currentTime = START;
+    if (currentYear >= END_YEAR) currentYear = START_YEAR;
 
     playing = true;
     playButton.textContent = "❚❚ Pause";
     tooltip.style.display = "none";
 
-    const initialTime = currentTime;
-    const rate = (END - START) / (playbackSeconds * 1000);
+    const initialYear = currentYear;
+    // Hold the last year long enough for its pulses to fade out.
+    const duration = (END_YEAR - initialYear) * msPerYear + 800;
 
-    let previousCount = visibleCount();
     let lastFrame = -Infinity;
 
     updateUI();
@@ -660,26 +626,29 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       if (elapsed - lastFrame < 33) return;
       lastFrame = elapsed;
 
-      currentTime = Math.min(
-        END,
-        initialTime + elapsed * rate
+      const year = Math.min(
+        END_YEAR,
+        initialYear + Math.floor(elapsed / msPerYear)
       );
 
-      const count = visibleCount();
-      const now = performance.now();
+      if (year !== currentYear) {
+        const previousCount = visibleCount();
+        currentYear = year;
 
-      for (let i = previousCount; i < count; i++) {
-        pulses.push({
-          point: points[i],
-          born: now
-        });
+        // Each new year's quakes pulse in together.
+        const count = visibleCount();
+        const now = performance.now();
+
+        for (let i = previousCount; i < count; i++) {
+          pulses.push({point: points[i], born: now});
+        }
+
+        updateUI();
       }
 
-      previousCount = count;
-      updateUI();
       drawMap();
 
-      if (currentTime >= END) pause();
+      if (elapsed >= duration) pause();
     });
   }
 
@@ -687,18 +656,18 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   restartButton.onclick = () => {
     pause();
-    setTime(START);
+    setYear(START_YEAR);
     play();
   };
 
   allButton.onclick = () => {
     pause();
-    setTime(END);
+    setYear(END_YEAR);
   };
 
   slider.oninput = () => {
     pause();
-    setTime(Number(slider.value));
+    setYear(Number(slider.value));
   };
 
   // ==================================================
@@ -752,7 +721,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
         do {
           const p = leaf.data;
 
-          if (p.timestamp <= currentTime) {
+          if (p.year <= currentYear) {
             const distance = Math.hypot(
               p.x - x,
               p.y - y
@@ -824,7 +793,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       if (event.buttons || playing) return;
 
       const p = nearestVisible(event);
-      const year = new Date(currentTime).getUTCFullYear();
+      const year = currentYear;
 
       if (p) {
         canvas.style.cursor = p.iso3 ? "pointer" : "grab";
@@ -859,9 +828,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
         showTooltip(event, [
           c.name,
-          `Animation year: ${year}`,
-          impactText(currentImpact(c.iso3)),
-          "Death shading covers this year up to the displayed date."
+          `Map year: ${year}`,
+          impactText(currentImpact(c.iso3))
         ]);
       } else {
         canvas.style.cursor = "grab";
@@ -1090,8 +1058,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   function locateComparisonEvent(d) {
     pause();
-    // Preserve later dates, or advance playback so the selected event is visible.
-    setTime(Math.max(currentTime, Math.min(END, d.timestamp)));
+    // Keep a later year, or move forward so the selected event is visible.
+    setYear(Math.max(currentYear, d.year));
     selectedISO3 = d.iso3;
     const [x, y] = projection([d.longitude, d.latitude]);
     selectedEvent = {...d, x, y};
@@ -1236,8 +1204,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // ==================================================
   el(
     "p",
-    "Dots accumulate across years; country death shading resets annually. " +
-    "Missing timestamps use January 1 of the recorded year. " +
+    "Dots accumulate across years; country shading shows the selected year only. " +
     "Death totals follow the master dataset's country assignments."
   ).style.cssText = "font-size:12px;color:#666";
 
