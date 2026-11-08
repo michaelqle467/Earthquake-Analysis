@@ -204,6 +204,13 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   el("h2", "Earthquakes, GDP, and reported deaths · 1990–2023");
 
+  // The HDI comparison is the overview, so its section comes first.
+  // Its contents are built in section 14.
+  const comparison = el("section");
+  comparison.style.cssText = "margin:18px 0 30px;border-bottom:1px solid #ccc;padding-bottom:18px";
+
+  el("h3", "Where earthquakes struck");
+
   el(
     "p",
     "Scroll to zoom · Drag to pan · Hover for details · Click an earthquake or country for its trajectory"
@@ -1097,8 +1104,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // ==================================================
   // 14. HDI COMPARISON: FULL PERIOD, INDEPENDENT OF PLAYBACK
   // ==================================================
-  const comparison = el("section");
-  comparison.style.cssText = "margin-top:30px;border-top:1px solid #ccc;padding-top:18px";
   el("h3", "Human development and reported earthquake fatalities", comparison);
   el("p", "Compare earthquakes of similar magnitude across event-year HDI groups. This view always covers 1990–2023 and is independent of map playback. Click an event to locate it on the map and open its country trajectory.", comparison);
 
@@ -1162,7 +1167,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       detail.replaceChildren();
     }
     comparisonSelectedKey = d.key;
-    comparisonSelection.textContent = `${d.country} · ${d.year} · M${showNumber(d.mag, 1)} · HDI ${showNumber(d.hdi, 3)} · ${fmt(d.deaths)} reported deaths. Selected event is marked by a white ring on the map above.`;
+    comparisonSelection.textContent = `${d.country} · ${d.year} · M${showNumber(d.mag, 1)} · HDI ${showNumber(d.hdi, 3)} · ${fmt(d.deaths)} reported deaths. Selected event is marked by a white ring on the map below.`;
     scheduleDraw();
     renderComparison();
   }
