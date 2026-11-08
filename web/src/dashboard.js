@@ -7,7 +7,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // ==================================================
   // 1. SETTINGS AND FORMATTING
   // ==================================================
-  const W = 1000, H = 500;
+  const W = 1000, H = 560;
+  // Empty band above the world for the big year label, so it never covers land.
+  const MAP_TOP = 64;
   // The map steps through whole years: day-level detail adds noise,
   // and HDI and the other country indicators are yearly anyway.
   const START_YEAR = 1990;
@@ -250,7 +252,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const dateLabel = el("div", null, mapWrapper);
 
   dateLabel.style.cssText = `
-    position:absolute;top:8px;left:16px;pointer-events:none;
+    position:absolute;top:6px;left:16px;pointer-events:none;
     font-size:clamp(22px,5vw,44px);font-weight:700;line-height:1;
     color:rgba(255,255,255,.88);font-variant-numeric:tabular-nums;
   `;
@@ -298,7 +300,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const ctx = canvas.getContext("2d");
 
   const projection = d3.geoNaturalEarth1().fitExtent(
-    [[12, 12], [W - 12, H - 12]],
+    [[12, MAP_TOP], [W - 12, H - 12]],
     {type: "Sphere"}
   );
 
