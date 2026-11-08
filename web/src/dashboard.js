@@ -1051,30 +1051,21 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   function drawDetail(iso3, name) {
     detail.replaceChildren();
 
-    detailHeading.textContent = `${name}: earthquakes and human development, 1990–2023`;
+    detailHeading.textContent = `${name}: earthquakes and human development`;
 
     const quakes = quakesByCountry.get(iso3) ?? [];
     const withDeaths = quakes.filter(d => d.deaths != null);
 
-    const note = document.createElement("p");
-    note.style.cssText = "font-size:13px;color:#555;margin-top:0";
-    note.textContent =
-      `Each dot is an earthquake with a reported death count (${fmt(withDeaths.length)} of ` +
-      `${fmt(quakes.length)} recorded quakes); bigger, redder dots are stronger quakes. ` +
-      "The band on top and the background show the country's HDI each year, on the map's scale. " +
-      "Ticks under the axis mark every recorded quake, including those with unknown deaths, which are not zero. " +
-      "This chart covers the full period and doesn't follow the map timeline.";
-    detail.append(note);
-
     if (!quakes.length) {
       const message = document.createElement("p");
-      message.textContent = `No earthquakes are recorded for ${name} in 1990–2023.`;
+      message.textContent = `No earthquakes recorded for ${name}.`;
       detail.append(message);
       return;
     }
 
     const h = 400;
-    const margin = {top: 34, right: 20, bottom: 78, left: 72};
+    // Top margin leaves room for the legend row above the HDI band.
+    const margin = {top: 64, right: 20, bottom: 40, left: 72};
     const plotBottom = h - margin.bottom;
 
     const x = d3.scaleLinear()
@@ -1144,6 +1135,51 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       .attr("fill", "#555")
       .text("HDI");
 
+    // Legend: what the dots and the background mean.
+    const key = svg.append("g").attr("transform", `translate(${margin.left},22)`);
+
+    key.append("text")
+      .attr("y", 5).attr("font-size", 14).attr("font-weight", 600)
+      .text("Deadly quake, by magnitude");
+
+    [6, 7, 8].forEach((mag, i) => {
+      const cx = 228 + i * 56;
+      key.append("circle")
+        .attr("cx", cx).attr("r", r(mag))
+        .attr("fill", magnitudeColor(mag)).attr("fill-opacity", 0.85)
+        .attr("stroke", "#44403c").attr("stroke-width", 0.8);
+      key.append("text")
+        .attr("x", cx + r(mag) + 4).attr("y", 5).attr("font-size", 13).attr("fill", "#555")
+        .text(`M${mag}`);
+    });
+
+    const hdiKeyX = 450;
+    key.append("text")
+      .attr("x", hdiKeyX).attr("y", 5).attr("font-size", 14).attr("font-weight", 600)
+      .text("Background: HDI");
+
+    const hdiKey = d3.scaleLinear().domain(HDI_DOMAIN).range([hdiKeyX + 168, hdiKeyX + 308]);
+
+    // One smooth gradient on the shared HDI scale.
+    const gradient = svg.append("defs").append("linearGradient")
+      .attr("id", "country-hdi-key");
+    d3.range(0, 1.0001, 0.1).forEach(t => {
+      gradient.append("stop")
+        .attr("offset", `${t * 100}%`)
+        .attr("stop-color", hdiColor(HDI_DOMAIN[0] + t * (HDI_DOMAIN[1] - HDI_DOMAIN[0])));
+    });
+
+    key.append("rect")
+      .attr("x", hdiKey.range()[0]).attr("y", -6)
+      .attr("width", hdiKey.range()[1] - hdiKey.range()[0]).attr("height", 12)
+      .attr("fill", "url(#country-hdi-key)");
+    key.append("text")
+      .attr("x", hdiKey.range()[0] - 4).attr("y", 5).attr("text-anchor", "end")
+      .attr("font-size", 13).attr("fill", "#555").text("low");
+    key.append("text")
+      .attr("x", hdiKey.range()[1] + 4).attr("y", 5)
+      .attr("font-size", 13).attr("fill", "#555").text("high");
+
     // Axes
     svg.append("g")
       .attr("transform", `translate(0,${plotBottom})`)
@@ -1167,28 +1203,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       .attr("text-anchor", "middle")
       .attr("font-size", 14)
       .text("Reported deaths per quake (symlog)");
-
-    // Every recorded quake, as a rug under the axis.
-    const rugY = plotBottom + 34;
-
-    svg.append("g")
-      .attr("stroke", "#78716c")
-      .attr("stroke-opacity", 0.35)
-      .selectAll("line")
-      .data(quakes)
-      .join("line")
-      .attr("x1", d => x(d.year) + (jitter(d.timestamp) * yearWidth * 0.8))
-      .attr("x2", d => x(d.year) + (jitter(d.timestamp) * yearWidth * 0.8))
-      .attr("y1", rugY)
-      .attr("y2", rugY + 10);
-
-    svg.append("text")
-      .attr("x", margin.left - 8)
-      .attr("y", rugY + 9)
-      .attr("text-anchor", "end")
-      .attr("font-size", 12)
-      .attr("fill", "#555")
-      .text("All quakes");
 
     // Quakes with reported deaths: biggest drawn first so small ones stay on top.
     const isSelected = d => selectedEvent &&
