@@ -167,7 +167,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     return node;
   }
 
-  el("h2", "Earthquakes, human development, and reported deaths · 1990–2023")
+  el("h2", "Earthquakes, human development, and reported deaths")
     .style.cssText = "font-size:17px;font-weight:500;color:var(--page-text,#555);margin:0 0 24px";
 
   // Each section is a white card on the dark page, with a navy rule on top
