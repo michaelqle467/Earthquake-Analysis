@@ -168,19 +168,28 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   el("h2", "Earthquakes, human development, and reported deaths · 1990–2023");
 
+  // Each section sits on its own lightly tinted card so the two read as separate parts.
+  const sectionStyle =
+    "margin:18px 0 28px;padding:4px 22px 18px;background:#f3f5f8;" +
+    "border:1px solid #e3e7ee;border-radius:12px";
+
   // The HDI comparison is the overview, so its section comes first.
   // Its contents are built in section 14.
   const comparison = el("section");
-  comparison.style.cssText = "margin:18px 0 30px;border-bottom:1px solid #ccc;padding-bottom:18px";
+  comparison.style.cssText = sectionStyle;
 
-  el("h3", "Where earthquakes struck");
+  const mapSection = el("section");
+  mapSection.style.cssText = sectionStyle;
+
+  el("h3", "Where earthquakes struck", mapSection);
 
   el(
     "p",
-    "Scroll to zoom · Drag to pan · Hover for details · Click an earthquake or country for its trajectory"
+    "Scroll to zoom · Drag to pan · Hover for details · Click an earthquake or country for its trajectory",
+    mapSection
   ).style.cssText = "font-size:13px;color:#555";
 
-  const controls = el("div");
+  const controls = el("div", null, mapSection);
 
   controls.style.cssText =
     "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0";
@@ -215,7 +224,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   dateLabel.style.cssText =
     "margin-left:8px;font-variant-numeric:tabular-nums";
 
-  const slider = el("input");
+  const slider = el("input", null, mapSection);
   slider.type = "range";
   slider.min = START_YEAR;
   slider.max = END_YEAR;
@@ -225,12 +234,12 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   slider.setAttribute("aria-label", "Map year");
   slider.style.width = "100%";
 
-  const status = el("p");
+  const status = el("p", null, mapSection);
   status.style.cssText = "font-size:12px;color:#555";
 
-  const legendHolder = el("div");
+  const legendHolder = el("div", null, mapSection);
 
-  const mapWrapper = el("div");
+  const mapWrapper = el("div", null, mapSection);
   mapWrapper.style.position = "relative";
 
   const canvas = el("canvas", null, mapWrapper);
@@ -248,10 +257,10 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     z-index:10;
   `;
 
-  const selectionInfo = el("div");
+  const selectionInfo = el("div", null, mapSection);
 
   selectionInfo.style.cssText =
-    "margin-top:12px;padding:12px;background:#f1f5f9;border-radius:6px;font-size:14px";
+    "margin-top:12px;padding:12px;background:white;border:1px solid #e3e7ee;border-radius:6px;font-size:14px";
 
   const selectedTitle = el(
     "div",
@@ -264,10 +273,11 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const detailHeading = el(
     "h3",
-    "Selected country: full 1990–2023 trajectory"
+    "Selected country: full 1990–2023 trajectory",
+    mapSection
   );
 
-  const detail = el("div");
+  const detail = el("div", null, mapSection);
 
   // ==================================================
   // 6. MAP PROJECTION AND COLORS
@@ -1276,7 +1286,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   el(
     "p",
     "Dots accumulate across years; country shading shows the selected year only. " +
-    "Death totals follow the master dataset's country assignments."
+    "Death totals follow the master dataset's country assignments.",
+    mapSection
   ).style.cssText = "font-size:12px;color:#666";
 
   updateUI();
