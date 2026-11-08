@@ -14,6 +14,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const END_YEAR = 2023;
   const msPerYear = 1000; // at 1× speed
   const SPEEDS = [1, 2, 4];
+  const loopHoldMs = 1500; // pause on the final year before looping
 
   // One HDI color scale for every view: pale = low, deep blue = high.
   // Sequential because HDI is ordered with no meaningful midpoint.
@@ -647,6 +648,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     timer?.stop();
     timer = null;
     pulses = [];
+    // Snap the thumb to the year being shown.
+    position = currentYear;
+    slider.value = position;
     playButton.textContent = "▶ Play";
     scheduleDraw();
   }
@@ -717,10 +721,17 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
       drawMap();
 
-      // Hold the last year long enough for its pulses to fade out.
+      // Loop: hold the last year briefly so it can be read, then start over.
       if (position >= END_YEAR) {
         heldAtEnd += dt;
-        if (heldAtEnd >= 800) pause();
+
+        if (heldAtEnd >= loopHoldMs) {
+          heldAtEnd = 0;
+          pulses = [];
+          position = START_YEAR;
+          currentYear = START_YEAR;
+          updateUI();
+        }
       }
     });
   }
@@ -1295,6 +1306,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   updateUI();
   drawMap();
+
+  // Start playing on a loop, unless the viewer has asked for reduced motion.
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) play();
 
   return root;
 }
