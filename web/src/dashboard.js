@@ -20,35 +20,12 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       : d3.format(`,.${digits}f`)(value);
   }
 
-  function showGDP(value) {
-    return value == null
-      ? "GDP unavailable"
-      : `GDP: $${d3.format(".3s")(value).replace("G", "B")}`;
-  }
-
+  // Only the country GDP scatterplot (section 13) still uses this.
   function showGrowth(value) {
     if (value == null) return "Real growth unavailable";
     if (value > 0) return `▲ Real growth: +${d3.format(".1f")(value)}%`;
     if (value < 0) return `▼ Real growth: ${d3.format(".1f")(value)}%`;
     return "Real growth: 0.0%";
-  }
-
-  function growthColor(value) {
-    return value == null || value === 0
-      ? "#cbd5e1"
-      : value > 0 ? "#4ade80" : "#f87171";
-  }
-
-  function compactGDP(gdp, growth) {
-    const label = showGDP(gdp);
-    if (growth == null) return label;
-
-    const triangle = growth > 0 ? "▲ " : growth < 0 ? "▼ " : "";
-    const percentage = growth === 0
-      ? "0.0%"
-      : `${d3.format("+.1f")(growth)}%`;
-
-    return `${triangle}${label} (${percentage})`;
   }
 
   // ==================================================
@@ -202,7 +179,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     return node;
   }
 
-  el("h2", "Earthquakes, GDP, and reported deaths · 1990–2023");
+  el("h2", "Earthquakes, human development, and reported deaths · 1990–2023");
 
   // The HDI comparison is the overview, so its section comes first.
   // Its contents are built in section 14.
@@ -279,11 +256,10 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const selectedTitle = el(
     "div",
-    "Select a country for its current economic information.",
+    "Select a country for its reported deaths this year.",
     selectionInfo
   );
 
-  const selectedGDP = el("div", "", selectionInfo);
   const selectedImpact = el("div", "", selectionInfo);
 
   const detailHeading = el(
@@ -361,7 +337,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // 7. LEGENDS
   // ==================================================
   const legend = d3.create("svg")
-    .attr("viewBox", [0, 0, W, 136])
+    .attr("viewBox", [0, 0, W, 96])
     .style("width", "100%")
     .style("display", "block");
 
@@ -421,9 +397,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   );
 
   [
-    "Purple = reported deaths · Gray = events with unknown deaths · Slate = no records yet this year",
-    "GDP amount: current US dollars. Green ▲ / red ▼ and the percentage indicate annual real GDP growth.",
-    "Labels appear as you zoom and are hidden where the current year's GDP is unavailable."
+    "Purple = reported deaths · Gray = events with unknown deaths · Slate = no records yet this year"
   ].forEach((text, i) => {
     legend.append("text")
       .attr("x", 12)
@@ -460,22 +434,12 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
     status.textContent =
       `${fmt(visibleCount())} / ${fmt(points.length)} mapped events visible · ` +
-      `Country deaths reset each January · GDP and growth year: ${year}`;
+      `Country deaths reset each January`;
 
     if (!selectedISO3) return;
 
-    const gdp = getGDP(selectedISO3, year);
-    const growth = getGrowth(selectedISO3, year);
-
     selectedTitle.textContent =
       `${countryNames.get(selectedISO3) || selectedISO3} · ${year}`;
-
-    selectedGDP.textContent = compactGDP(gdp, growth);
-
-    selectedGDP.style.color =
-      growth == null || growth === 0
-        ? "#64748b"
-        : growth > 0 ? "#15803d" : "#b91c1c";
 
     selectedImpact.textContent = impactText(
       currentImpact(selectedISO3)
@@ -576,11 +540,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   }
 
   // ==================================================
-  // 10. COMPACT TWO-LINE MAP LABELS
+  // 10. COUNTRY NAME LABELS
   // ==================================================
   function drawLabels() {
-    const year = new Date(currentTime).getUTCFullYear();
-
     const fontSize = Math.min(
       12,
       9 + Math.max(0, Math.log2(transform.k)) * 0.6
@@ -609,8 +571,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     ctx.strokeStyle = "#172638";
 
     for (const c of candidates) {
-      const gdp = getGDP(c.iso3, year);
-      if (gdp == null) continue;
+      if (!c.name) continue;
 
       const [x, y] = transform.apply([
         c.labelX,
@@ -624,23 +585,14 @@ export function createDashboard({earthquakes, countryYears, borders}) {
         y < 0 || y > H
       ) continue;
 
-      const growth = getGrowth(c.iso3, year);
-      const gdpText = compactGDP(gdp, growth);
-
       ctx.font = `600 ${fontSize}px system-ui`;
-      const nameWidth = ctx.measureText(c.name).width;
-
-      ctx.font = `${fontSize - 0.5}px system-ui`;
-      const gdpWidth = ctx.measureText(gdpText).width;
-
-      const halfWidth =
-        Math.max(nameWidth, gdpWidth) / 2 + 7;
+      const halfWidth = ctx.measureText(c.name).width / 2 + 7;
 
       const box = {
         left: x - halfWidth,
         right: x + halfWidth,
-        top: y - 17,
-        bottom: y + 17
+        top: y - 9,
+        bottom: y + 9
       };
 
       const overlaps = occupied.some(b =>
@@ -654,15 +606,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
       occupied.push(box);
 
-      ctx.font = `600 ${fontSize}px system-ui`;
       ctx.fillStyle = "#fff";
-      ctx.strokeText(c.name, x, y - 6);
-      ctx.fillText(c.name, x, y - 6);
-
-      ctx.font = `${fontSize - 0.5}px system-ui`;
-      ctx.fillStyle = growthColor(growth);
-      ctx.strokeText(gdpText, x, y + 7);
-      ctx.fillText(gdpText, x, y + 7);
+      ctx.strokeText(c.name, x, y);
+      ctx.fillText(c.name, x, y);
     }
   }
 
@@ -897,8 +843,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
           `Deaths: ${showNumber(p.deaths)}`,
           `Injuries: ${showNumber(p.injuries)}`,
           `Damage (million US$): ${showNumber(p.damage_musd, 1)}`,
-          `Event-year ${showGDP(p.gdp)}`,
-          `Event-year ${showGrowth(p.gdp_growth)}`,
 
           p.iso3
             ? "Click for the country's full trajectory"
@@ -916,8 +860,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
         showTooltip(event, [
           c.name,
           `Animation year: ${year}`,
-          showGDP(getGDP(c.iso3, year)),
-          showGrowth(getGrowth(c.iso3, year)),
           impactText(currentImpact(c.iso3)),
           "Death shading covers this year up to the displayed date."
         ]);
@@ -1161,7 +1103,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       drawDetail(d.iso3, countryNames.get(d.iso3) || d.country);
     } else {
       selectedTitle.textContent = "Country assignment unavailable for the selected event.";
-      selectedGDP.textContent = "";
       selectedImpact.textContent = "";
       detailHeading.textContent = "Country trajectory unavailable";
       detail.replaceChildren();
@@ -1296,9 +1237,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   el(
     "p",
     "Dots accumulate across years; country death shading resets annually. " +
-    "GDP and real growth are annual observations, not within-year estimates. " +
-    "The percentage in parentheses is real GDP growth. " +
-    "Missing growth is gray, not zero. Missing GDP hides the map label. " +
     "Missing timestamps use January 1 of the recorded year. " +
     "Death totals follow the master dataset's country assignments."
   ).style.cssText = "font-size:12px;color:#666";
