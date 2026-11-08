@@ -335,9 +335,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const pointYears = points.map(d => d.year);
 
-  // Dot color = magnitude. The range covers ~90% of deadly quakes (M4.5–M8);
-  // starting lower would spend half the scale on sizes that barely appear.
-  const magMin = 4.5;
+  // Dot color = magnitude. The data starts at M5.5 (see the pipeline),
+  // and very few deadly quakes are above M8.
+  const magMin = 5.5;
   const magMax = 8;
 
   const magnitudeColor = d3.scaleSequential(d3.interpolateYlOrRd)
@@ -442,7 +442,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     "Dot color: magnitude",
     magnitudeColor,
     d3.scaleLinear().domain([magMin, magMax]).range([0, LEGEND_W]),
-    [4.5, 5, 6, 7, 8],
+    [5.5, 6, 6.5, 7, 7.5, 8],
     d3.format(".1f")
   );
 
