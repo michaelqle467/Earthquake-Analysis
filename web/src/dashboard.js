@@ -166,10 +166,10 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   }
 
   el("h2", "Earthquakes, human development, and reported deaths · 1990–2023")
-    .style.cssText = "font-size:17px;font-weight:500;color:#4a4440;margin:16px 0 18px";
+    .style.cssText = "font-size:17px;font-weight:500;color:var(--page-text,#555);margin:0 0 24px";
 
-  // Each section is a white card on the stone page, with a navy rule on top,
-  // so the two sections read as separate parts.
+  // Each section is a white card on the dark page, with a navy rule on top
+  // that matches the map's ocean, so the two sections read as separate parts.
   const sectionStyle =
     "margin:0 0 24px;padding:4px 22px 18px;background:white;" +
     "border-top:4px solid #172638;box-shadow:0 1px 3px rgba(0,0,0,.08)";

@@ -1,8 +1,8 @@
 :root {
-  /* Same navy as the map's ocean, so the header and map read as one palette. */
-  --ink: #172638;
-  /* Warm stone page: quieter than white, and doesn't compete with the data colors. */
-  --page: #e8e3dc;
+  /* Bold, dark oxblood page: sets a serious tone for a project about deaths.
+     Charts stay on white cards, so the data colors aren't affected. */
+  --page: #3a100f;
+  --page-text: #f3e6e4;
 }
 
 body {
@@ -14,12 +14,10 @@ body {
   background: var(--page);
 }
 
-/* Dark masthead: the serious tone lives here, not behind the charts. */
 h1 {
   margin: 0;
-  padding: 30px 24px 26px;
-  background: var(--ink);
+  padding: 34px 0 6px;
   color: #fff;
-  font-size: 30px;
+  font-size: 32px;
   letter-spacing: -0.01em;
 }
