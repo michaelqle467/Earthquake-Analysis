@@ -506,7 +506,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     .attr("fill", "#94a3b8");
   sizeLegend.append("text")
     .attr("x", sizeX + 28).attr("y", 128).attr("font-size", 14).attr("fill", "#555")
-    .text("small faint dot = no death count recorded");
+    .text("No death count recorded");
 
   legendHolder.append(legend.node());
 
