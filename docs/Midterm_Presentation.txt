@@ -1,0 +1,192 @@
+Global Earthquake Inequality
+Midterm Presentation
+Michael Le, Emily Mader, Nolan Nguyen-Tran, Nyle Arora
+
+[Nyle] (about 30 seconds)
+
+HI everyone. Our project is exploring global earthquake inequality and when we say inequality, we’re asking why earthquakes with similar magnitudes produce such drastic human consequences in different parts of the world. If magnitude is held constant as a control, we want to see what other variables could possibly explain that difference in devastation. To go about this, we combine earthquake records with socioeconomic indicators to let users explore those differences. Today, we’ll share our exploratory findings, show how our prototype has evolved so far, and how we plan to test it. 
+
+Users & Tasks
+Natural Disaster & Emergency Management Agencies
+Earthquake Researchers
+Healthcare Officials
+National & International Building Standards
+Public  
+Exploring inequality in human impact of earthquakes worldwide
+Advocacy
+Disaster prevention policies
+Emergency responses
+Building standards
+[Nyle]
+
+Our intended users include emergency management agencies, earthquake researchers, healthcare officials, and organizations involved in building standards. We also wanted the visualization to be accessible to members of the public, since earthquakes are relevant to anyone who lives in an area that can be hit by one or has loved ones in that area. 
+
+The main tasks are to explore the past earthquakes, inspect their reported impacts, and compare outcomes across countries and development levels. 
+
+For example, a user could explore earthquakes with a similar magnitude range and compared their reported fatalities across a HDI groups (which we’ll define in next slide).
+
+ These comparisons can help users formulate questions relevant to preparedness and disaster policy.
+
+Data
+Source
+Purpose
+Features
+USGS
+Earthquake catalog 
+Identifier, coordinates, depth (km), magnitude
+NCEI
+Human impact from earthquakes
+Deaths, injuries, damage (USD), houses destroyed, houses damaged, tsunami
+UNDP
+Socioeconomic context
+HDI: human development index
+GNIPC: gross national income per person
+Life expectancy, population
+World Bank
+Income inequality
+Gini index
+Total GDP (USD)
+[Emily]
+
+To formulate and answer our questions we needed a few different datasets.
+First, the USGS earthquake catalog. It gives the physical facts about each quake: where it happened, how deep it was, and how strong it was.
+Second, NCEI, records the human impact of each earthquake: deaths, injuries, damage in US dollars, houses destroyed or damaged, and whether it caused a tsunami. This is the outcome we care about.
+Third, the UNDP, which gives us socioeconomic context around each earthquake. 
+That means the Human Development Index, a summary metric of social/economic progress and human well-being
+Income per person,
+Life expectancy & population.
+And fourth, the World Bank, for the Gini index, which is a statistical measure of income inequality, as well as total GDP.
+We combined these into one master dataset based on coordinates and date. This lets us ask how the impact depends on where these earthquakes strike.
+
+
+Join the NCEI impact data to the USGS quakes by time and location.
+Assign each quake a country using its location.
+Add the UNDP and World Bank data by country and year.
+
+
+
+Does Earthquake Magnitude Predict Human Impact?
+Key Findings: 
+Reported deaths generally increase as earthquake magnitude increases 
+Most earthquakes have relatively low reported death tolls 
+The relationship isn’t perfectly consistent across earthquakes
+Hypothesis 1: Earthquakes with similar magnitudes do not produce substantially different numbers of death and injuries.
+[Michael]
+
+How Much Do Death Tolls vary at Similar Magnitudes?
+What we investigated:
+We created two different graphs to explore how earthquake magnitude relates to human impact. First, we grouped earthquakes into magnitude bands of 0.5 units and compared the distribution of reported deaths across each group. Second, we examined the relationship between reported deaths and injuries, using color to represent earthquake magnitude. 
+
+Conclusion: 
+Earthquake magnitude is an important indicator of potential severity, but deaths and injuries are influenced by other factors
+[Michael]
+
+Low-HDI Countries Lose More Lives in Similar Quakes
+Task: compare distributions & identify outliers
+Median deaths: 19 (Low-HDI) vs. 2 (Very High)
+Haiti 2010, M7.0, 316,000 deaths.
+Similar magnitude, lower HDI is associated with higher reported fatalities in this subset.
+
+
+
+286 deadly M6–7 quakes, 1990–2023
+[Emily]
+
+Bigger quakes cause more deaths and injuries, but magnitude may not be the whole story. We want to know if quakes of similar strength have different impacts depending on where they hit. 
+To isolate this effect, this vis looks only at magnitude 6 to 7 quakes that killed at least one person. That's 286 quakes from 1990 to 2023, split into four groups by the country's Human Development Index. The y-axis is on a log scale.
+In low-HDI countries (red), a typical deadly quake killed 19 people. In very high-HDI countries (dark blue), it killed 2.
+The outliers tell the same story. The worst is Haiti in 2010: a magnitude 7.0 quake that killed about 300k people.
+So for quakes of similar strength, lower HDI goes with more reported deaths. This correlation is important context for disaster preparedness, so its something we include in our prototype
+
+Is there a Relationship Between GDP & Deaths?
+[Nolan]
+We also wanted to explore whether there is a relationship between a country’s GDP and the reported deaths from an earthquake. Once we merged in the two databases, this visual shows an area chart of GDP for each of the 10 countries that had the most reported earthquakes entries. You can see that United States and Japan had the largest GDP per year relative to countries like Indonesia and the Philippines. 
+
+GDP vs. Deaths - Connected Scatter Plot
+[Nolan]
+When we go to graph a connected scatter plot, which was inspired from one of the asyncs, this shows the reported deaths versus the GDP in chronological order and also in log scale. It however does not really indicate that a country with an improving GDP has less earthquake deaths. For example, you can see that with China, it had a huge spike in deaths in 2008 versus those before that year with lower GDP’s. We also reach to the conclusion that GDP cannot really be used as a blanketing variable because countries like China are vast with many different regions with different socioeconomic statuses.
+
+With the insights that we have discussed, let’s move to our current prototype and its iterations.
+
+[Nolan]
+
+Before recording: 
+For our first iteration, we wanted our canvas to be of a global map so we can show all the earthquake events. We also figured it might be more intuitive for the audience to get a sense of the global occurrences through a map. This was all done in Altair and AI did most of the heavy lifting regarding to the code, however we did give it detailed prompts to pull from the merged databases and guide it through to accomplish our vision. As you can see, each circle represents an earthquake. 
+
+Start the recording: 
+The user can hover over each one of these points to view a tooltip displaying some stats about that particular event. Every event is the same color as this first iteration did not include any special meaning to differentiate the color, however we did introduce that connected scatter plot view below whenever you click on a data point. 
+
+This panel was meant to be a placeholder for future graphs, but like before this graph displays the GDP vs total reported death for that country in which the earthquake occured in. The mantra from the async “overview, zoom and filter, then details on demand” was the inspiration behind this.
+
+
+[Nolan]
+
+Before recording: 
+For our second iteration, we further refined the map, but more importantly, we decided to port over to D3. We found that in Altair, the large amount of data caused the viz to be quite laggy, and found that D3 offers a wider customization options, especially when it comes to animation. 
+
+Start the recording:
+The prompts we provided included a feature for the user to have the ability to zoom into the map and the country names as well as their GDP ticker to populate. We then added gradient color channels for the earthquake magnitude as well as the number of reported deaths for each country at that particular date and year. The standout feature that we added was the ability to view a timelapse, focusing on the temporal aspect of the visualization. Our design choice revolve around preserving the events so that towards the end of the animation, you’re able to see all the past earthquakes in one view, which is super cool because you get to see the tracing of the tectonic plates from the data.
+
+Now I will hand it off to Nyle to show our 3rd iteration.
+
+[Nyle]
+
+Before recording: 
+This iteration builds on the interactive map and the country trajectory chart Nolan shared. Those views let users explore where earthquakes occurred and examine individual countries. We added an HDI comparison to help users compare outcomes across development levels while narrowing the earthquake magnitude range.I’ll show how that comparison connects back to the map.
+
+Action: Start at the map with playback paused and “Show all” selected
+
+We retained the existing map exploration, including event tooltips, country selection, and the timeline. The new comparison appears farther down the dashboard.
+
+Action: Scroll to the HDI section with the default 6.0 ≤ M < 7.0 range
+
+Here, users can compare reported fatalities across four HDI groups for earthquakes within the same magnitude range. This comparison covers the full 1990–2023 period independently of map playback.
+
+Action: Point to the reporting table 
+
+The table shows how many records contribute to each comparison, alongside unknown fatality counts. Missing deaths remain unknown rather than becoming zeros.
+
+Action: Point to the boxes and individual dots
+
+The boxes summarize the distributions, and the dots preserve individual earthquake events. For this range, the median is 19 reported deaths in the Low HDI group and two in the Very High HDI group. There is still substantial variation within the groups.
+
+Action: Hover over a dot I chose
+
+Hovering reveals the event’s country, year, magnitude, HDI, and reported fatalities, so users can inspect the observations behind the summaries.
+
+Action: Change the minimum to 7.0, then the maximum to 8.0
+
+Users can change the magnitude range to examine whether the pattern persists. The chart and reporting counts update together, making differences in sample size visible.
+
+Action: Click a chosen event dot, then scroll up to the map
+
+Selecting an event links the comparison back to geography. It pauses playback, centers the map on the event, and marks it with a white ring
+
+Action: Briefly show the country trajectory
+
+It also opens the selected country’s GDP and reported-deaths trajectory, allowing users to move from a group comparison to a specific country.
+
+Plans to test the design
+Understandable?  Give them real tasks, e.g., "Which countries are most affected?", and check that they get the right answer
+Functional? Check that the interactive features work as expected
+Intuitive? Watch where people get stuck without help
+A/B test: show two versions of the same chart and ask both groups the same question, e.g., "Which HDI group typically loses the most lives?"
+
+[Emily]
+
+Finally, some plans of how we might test our design.
+
+We want to put the prototype in front of users to check three things.
+First, is it understandable? We'll give people real tasks, like "Which countries are most affected?", and see if they get the right answer.
+Second, is it functional? Do the interactive features work the way they should?
+Third, is it intuitive? We'll watch where people get stuck.
+We're also thinking of running an A/B test. Test two different version of the same chart with the same question, for example, "Which HDI group typically loses the most lives?"
+Whichever version people answer faster and more accurately is the one we keep.
+
+
+Feedback?
+Michael Le: michael_le1@berkeley.edu
+Emily Mader: emilymader@berkeley.edu 
+Nolan Nguyen-Tran: nolannguyentran@berkeley.edu 
+Nyle Arora: nna9298@berkeley.edu
+
