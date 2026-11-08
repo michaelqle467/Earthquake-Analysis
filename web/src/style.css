@@ -1,8 +1,8 @@
 :root {
-  /* Bold, dark oxblood page: sets a serious tone for a project about deaths.
+  /* Dark, cool grayish brown page: serious tone for a project about deaths.
      Charts stay on white cards, so the data colors aren't affected. */
-  --page: #3a100f;
-  --page-text: #f3e6e4;
+  --page: #3c3633;
+  --page-text: #e9e4df;
 }
 
 body {
