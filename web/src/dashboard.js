@@ -234,9 +234,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   slider.setAttribute("aria-label", "Map year");
   slider.style.width = "100%";
 
-  const status = el("p", null, mapSection);
-  status.style.cssText = "font-size:12px;color:#555";
-
   const legendHolder = el("div", null, mapSection);
 
   const mapWrapper = el("div", null, mapSection);
@@ -448,10 +445,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
     slider.value = position;
     dateLabel.textContent = year;
-
-    status.textContent =
-      `${fmt(visibleCount())} / ${fmt(points.length)} mapped events through ${year} · ` +
-      `Country shading shows ${year} only`;
 
     if (!selectedISO3) return;
 
