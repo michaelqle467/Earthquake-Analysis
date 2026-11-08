@@ -440,7 +440,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   gradientLegend(
     12,
-    "Dot color: magnitude",
+    "Magnitude",
     magnitudeColor,
     d3.scaleLinear().domain([magMin, magMax]).range([0, LEGEND_W]),
     [5.5, 6, 6.5, 7, 7.5, 8],
@@ -453,7 +453,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const hdiLegend = gradientLegend(
     460,
-    "Country color: HDI that year",
+    "Country HDI that year",
     hdiColor,
     hdiLegendScale,
     [HDI_DOMAIN[0], ...HDI_CUTOFFS, HDI_DOMAIN[1]],
@@ -486,9 +486,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   sizeLegend.append("text")
     .attr("y", 128).attr("font-size", 16).attr("font-weight", 600)
-    .text("Dot size: reported deaths");
+    .text("Reported deaths");
 
-  let sizeX = 228;
+  let sizeX = 150;
   for (const [deaths, label] of [[1, "1"], [100, "100"], [10000, "10k"], [300000, "300k"]]) {
     const r = deathRadius(deaths);
     sizeX += r;
