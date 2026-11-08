@@ -14,6 +14,19 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const END_YEAR = 2023;
   const msPerYear = 1000;
 
+  // One HDI color scale for every view: pale = low, deep blue = high.
+  // Sequential because HDI is ordered with no meaningful midpoint.
+  // Blues keep the yellow-to-red magnitude dots readable on top.
+  // Missing HDI is always gray, never a low-HDI color.
+  const HDI_DOMAIN = [0.3, 0.95];
+  const HDI_CUTOFFS = [0.55, 0.7, 0.8];
+  const MISSING_HDI = "#8b929c";
+
+  // The ramp stops short of YlGnBu's darkest navy so high-HDI land stays distinct from the ocean.
+  const hdiColor = d3.scaleSequential(t => d3.interpolateYlGnBu(0.12 + 0.63 * t))
+    .domain(HDI_DOMAIN)
+    .clamp(true);
+
   const fmt = d3.format(",.0f");
 
   function showNumber(value, digits = 0) {
@@ -40,6 +53,17 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const countryNames = new Map(
     countryYears.map(d => [d.iso3, d.country])
   );
+
+  function getHDI(iso3, year) {
+    return countryYear.get(`${iso3}|${year}`)?.hdi ?? null;
+  }
+
+  function hdiText(iso3, year) {
+    const row = countryYear.get(`${iso3}|${year}`);
+    return row?.hdi == null
+      ? `HDI ${year}: unavailable`
+      : `HDI ${year}: ${row.hdi.toFixed(3)} (${row.hdi_group})`;
+  }
 
   function getGDP(iso3, year) {
     return countryYear.get(`${iso3}|${year}`)?.gdp ?? null;
@@ -69,7 +93,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // ==================================================
   const yearly = new Map();
   const trajectories = new Map();
-  let maximumAnnualDeaths = 1;
 
   const grouped = d3.group(
     records.filter(d => d.iso3),
@@ -93,11 +116,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
         reported,
         deaths
       });
-
-      maximumAnnualDeaths = Math.max(
-        maximumAnnualDeaths,
-        deaths ?? 0
-      );
 
       const gdp = getGDP(iso3, year);
 
@@ -224,10 +242,11 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const selectedTitle = el(
     "div",
-    "Select a country for its reported deaths this year.",
+    "Select a country for its HDI and reported deaths this year.",
     selectionInfo
   );
 
+  const selectedHDI = el("div", "", selectionInfo);
   const selectedImpact = el("div", "", selectionInfo);
 
   const detailHeading = el(
@@ -270,11 +289,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     .domain([magMin, magMax])
     .clamp(true);
 
-  const deathColor = d3.scaleSequentialSymlog(d3.interpolatePurples)
-    .constant(10)
-    .domain([0, maximumAnnualDeaths])
-    .clamp(true);
-
   for (const p of points) {
     p.color = p.mag == null ? "#aeb6c2" : magnitudeColor(p.mag);
   }
@@ -305,7 +319,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // 7. LEGENDS
   // ==================================================
   const legend = d3.create("svg")
-    .attr("viewBox", [0, 0, W, 96])
+    .attr("viewBox", [0, 0, W, 100])
     .style("width", "100%")
     .style("display", "block");
 
@@ -340,6 +354,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       .attr("transform", "translate(0,33)")
       .call(axis)
       .call(g => g.select(".domain").remove());
+
+    return g;
   }
 
   gradientLegend(
@@ -351,29 +367,38 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     d3.format(".1f")
   );
 
-  gradientLegend(
+  const hdiLegendScale = d3.scaleLinear()
+    .domain(HDI_DOMAIN)
+    .range([0, 280]);
+
+  const hdiLegend = gradientLegend(
     410,
-    "Country: reported deaths that year",
-    deathColor,
-    d3.scaleSymlog()
-      .constant(10)
-      .domain([0, maximumAnnualDeaths])
-      .range([0, 280]),
-    [0, 10, 100, 1000, 10000, 100000, 1000000]
-      .filter(d => d <= maximumAnnualDeaths),
-    d3.format("~s")
+    "Country: Human Development Index that year",
+    hdiColor,
+    hdiLegendScale,
+    [HDI_DOMAIN[0], ...HDI_CUTOFFS, HDI_DOMAIN[1]],
+    d3.format(".2f")
   );
 
-  [
-    "Purple = reported deaths · Gray = events with unknown deaths · Slate = no records that year"
-  ].forEach((text, i) => {
-    legend.append("text")
-      .attr("x", 12)
-      .attr("y", 82 + i * 20)
-      .attr("font-size", 12)
+  // Name the UNDP groups between the cutoffs, matching the comparison above.
+  const groupEdges = [HDI_DOMAIN[0], ...HDI_CUTOFFS, HDI_DOMAIN[1]];
+
+  ["Low", "Medium", "High", "Very high"].forEach((name, i) => {
+    hdiLegend.append("text")
+      .attr("x", hdiLegendScale((groupEdges[i] + groupEdges[i + 1]) / 2))
+      .attr("y", 66)
+      .attr("text-anchor", "middle")
+      .attr("font-size", 10)
       .attr("fill", "#555")
-      .text(text);
+      .text(name);
   });
+
+  legend.append("text")
+    .attr("x", 12)
+    .attr("y", 90)
+    .attr("font-size", 12)
+    .attr("fill", "#555")
+    .text("Country color = HDI in the selected year (darker = higher) · Gray = no HDI data for that country-year");
 
   legendHolder.append(legend.node());
 
@@ -407,6 +432,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     selectedTitle.textContent =
       `${countryNames.get(selectedISO3) || selectedISO3} · ${year}`;
 
+    selectedHDI.textContent = hdiText(selectedISO3, year);
+
     selectedImpact.textContent = impactText(
       currentImpact(selectedISO3)
     );
@@ -427,13 +454,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     ctx.scale(transform.k, transform.k);
 
     for (const c of mapCountries) {
-      const impact = currentImpact(c.iso3);
+      const hdi = getHDI(c.iso3, currentYear);
 
-      ctx.fillStyle = !impact.events
-        ? "#43536a"
-        : !impact.reported
-          ? "#858b96"
-          : deathColor(impact.deaths);
+      ctx.fillStyle = hdi == null ? MISSING_HDI : hdiColor(hdi);
 
       ctx.fill(c.path);
 
@@ -812,6 +835,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
           `Deaths: ${showNumber(p.deaths)}`,
           `Injuries: ${showNumber(p.injuries)}`,
           `Damage (million US$): ${showNumber(p.damage_musd, 1)}`,
+          p.hdi == null
+            ? "Event-year HDI: unavailable"
+            : `Event-year HDI: ${p.hdi.toFixed(3)} (${p.hdi_group})`,
 
           p.iso3
             ? "Click for the country's full trajectory"
@@ -828,7 +854,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
         showTooltip(event, [
           c.name,
-          `Map year: ${year}`,
+          hdiText(c.iso3, year),
           impactText(currentImpact(c.iso3))
         ]);
       } else {
@@ -1046,11 +1072,16 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   // Groups come from the hdi_group column in earthquakes_master.csv
   const hdiGroups = ["Low", "Medium", "High", "Very High"];
+  // Each box takes the shared HDI color at its group's midpoint;
+  // each dot takes the color of its own event-year HDI.
   const hdiColors = new Map([
-    ["Low", "#7b3294"], ["Medium", "#c2a5cf"],
-    ["High", "#80cdc1"], ["Very High", "#008837"]
+    ["Low", hdiColor((HDI_DOMAIN[0] + 0.55) / 2)],
+    ["Medium", hdiColor((0.55 + 0.7) / 2)],
+    ["High", hdiColor((0.7 + 0.8) / 2)],
+    ["Very High", hdiColor((0.8 + HDI_DOMAIN[1]) / 2)]
   ]);
-  el("p", "HDI groups: Low < 0.550; Medium 0.550–<0.700; High 0.700–<0.800; Very High ≥ 0.800.", comparison).style.cssText = "font-size:12px;color:#555";
+  const dotColor = d => d.hdi == null ? MISSING_HDI : hdiColor(d.hdi);
+  el("p", "HDI groups: Low < 0.550; Medium 0.550–<0.700; High 0.700–<0.800; Very High ≥ 0.800. Dot color shows each event's exact HDI, on the same color scale as the map.", comparison).style.cssText = "font-size:12px;color:#555";
 
   // Use an ordinal key so repeated source IDs do not merge events.
   const comparisonRecords = records.map((d, key) => ({...d, key}));
@@ -1071,6 +1102,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       drawDetail(d.iso3, countryNames.get(d.iso3) || d.country);
     } else {
       selectedTitle.textContent = "Country assignment unavailable for the selected event.";
+      selectedHDI.textContent = "";
       selectedImpact.textContent = "";
       detailHeading.textContent = "Country trajectory unavailable";
       detail.replaceChildren();
@@ -1165,7 +1197,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       for (const value of [s.low,s.high]) g.append("line").attr("x1",cx-half/2).attr("x2",cx+half/2).attr("y1",y(value)).attr("y2",y(value));
       g.append("rect").attr("x",cx-half).attr("width",half*2)
         .attr("y",y(s.q3)).attr("height",Math.max(1,y(s.q1)-y(s.q3)))
-        .attr("fill",hdiColors.get(s.group)).attr("fill-opacity",0.25);
+        .attr("fill",hdiColors.get(s.group)).attr("fill-opacity",0.45);
       g.append("line").attr("x1",cx-half).attr("x2",cx+half)
         .attr("y1",y(s.median)).attr("y2",y(s.median)).attr("stroke-width",2.5);
     }
@@ -1175,9 +1207,10 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     svg.append("g").selectAll("circle").data(observed).join("circle")
       .attr("cx",d => center(d.hdi_group)+jitter(d.key)*x.bandwidth())
       .attr("cy",d => y(d.deaths)).attr("r",d => d.key===comparisonSelectedKey ? 6 : 4)
-      .attr("fill",d => hdiColors.get(d.hdi_group)).attr("fill-opacity",0.65)
-      .attr("stroke",d => d.key===comparisonSelectedKey ? "#000" : "white")
-      .attr("stroke-width",d => d.key===comparisonSelectedKey ? 2 : 0.5)
+      .attr("fill",dotColor).attr("fill-opacity",0.85)
+      // A darker outline keeps the pale low-HDI dots visible on white.
+      .attr("stroke",d => d.key===comparisonSelectedKey ? "#000" : d3.color(dotColor(d)).darker(1.5))
+      .attr("stroke-width",d => d.key===comparisonSelectedKey ? 2 : 0.8)
       .attr("tabindex",0).attr("role","button").attr("aria-label",eventText)
       .style("cursor","pointer")
       .on("pointermove", (event,d) => {
