@@ -12,7 +12,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // and HDI and the other country indicators are yearly anyway.
   const START_YEAR = 1990;
   const END_YEAR = 2023;
-  const msPerYear = 1000;
+  const msPerYear = 1000; // at 1× speed
+  const SPEEDS = [1, 2, 4];
 
   // One HDI color scale for every view: pale = low, deep blue = high.
   // Sequential because HDI is ordered with no meaningful midpoint.
@@ -198,6 +199,17 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const allButton = button("Show all");
   const resetButton = button("Reset zoom");
 
+  const speedGroup = el("span", null, controls);
+  speedGroup.style.cssText = "display:inline-flex;align-items:center;gap:4px;margin-left:8px;font-size:13px;color:#555";
+  el("span", "Speed", speedGroup);
+
+  const speedButtons = SPEEDS.map(value => {
+    const b = el("button", `${value}×`, speedGroup);
+    b.dataset.speed = value;
+    b.onclick = () => setSpeed(value);
+    return b;
+  });
+
   const dateLabel = el("strong", "", controls);
 
   dateLabel.style.cssText =
@@ -207,7 +219,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   slider.type = "range";
   slider.min = START_YEAR;
   slider.max = END_YEAR;
-  slider.step = 1;
+  // "any" lets the thumb glide between years during playback.
+  slider.step = "any";
   slider.value = END_YEAR;
   slider.setAttribute("aria-label", "Map year");
   slider.style.width = "100%";
@@ -407,6 +420,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // ==================================================
   let transform = d3.zoomIdentity;
   let currentYear = END_YEAR;
+  // Continuous playhead for the slider; the map shows the nearest whole year.
+  let position = END_YEAR;
+  let speed = 2;
   let playing = false;
   let timer = null;
   let frame = null;
@@ -420,7 +436,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   function updateUI() {
     const year = currentYear;
 
-    slider.value = year;
+    slider.value = position;
     dateLabel.textContent = year;
 
     status.textContent =
@@ -624,35 +640,52 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   function setYear(value) {
     currentYear = Math.max(START_YEAR, Math.min(END_YEAR, value));
+    position = currentYear;
     tooltip.style.display = "none";
     updateUI();
     scheduleDraw();
   }
 
+  function setSpeed(value) {
+    // Takes effect immediately, even mid-playback.
+    speed = value;
+
+    for (const b of speedButtons) {
+      const active = Number(b.dataset.speed) === speed;
+      b.setAttribute("aria-pressed", active);
+      b.style.cssText = `padding:5px 9px;cursor:pointer;border:1px solid #bbb;border-radius:5px;${
+        active ? "background:#1e293b;color:white;border-color:#1e293b" : "background:white;color:#222"
+      }`;
+    }
+  }
+
+  setSpeed(speed);
+
   function play() {
     if (!points.length) return;
     if (currentYear >= END_YEAR) currentYear = START_YEAR;
+    position = currentYear;
 
     playing = true;
     playButton.textContent = "❚❚ Pause";
     tooltip.style.display = "none";
 
-    const initialYear = currentYear;
-    // Hold the last year long enough for its pulses to fade out.
-    const duration = (END_YEAR - initialYear) * msPerYear + 800;
-
-    let lastFrame = -Infinity;
+    let lastFrame = null;
+    let heldAtEnd = 0;
 
     updateUI();
 
     timer = d3.timer(elapsed => {
-      if (elapsed - lastFrame < 33) return;
+      if (lastFrame != null && elapsed - lastFrame < 33) return;
+      const dt = lastFrame == null ? 0 : elapsed - lastFrame;
       lastFrame = elapsed;
 
-      const year = Math.min(
-        END_YEAR,
-        initialYear + Math.floor(elapsed / msPerYear)
-      );
+      position = Math.min(END_YEAR, position + dt * speed / msPerYear);
+      slider.value = position;
+
+      // The year flips when the thumb passes the midpoint between two years,
+      // so the label always matches the year nearest the thumb.
+      const year = Math.round(position);
 
       if (year !== currentYear) {
         const previousCount = visibleCount();
@@ -671,7 +704,11 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
       drawMap();
 
-      if (elapsed >= duration) pause();
+      // Hold the last year long enough for its pulses to fade out.
+      if (position >= END_YEAR) {
+        heldAtEnd += dt;
+        if (heldAtEnd >= 800) pause();
+      }
     });
   }
 
@@ -690,7 +727,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   slider.oninput = () => {
     pause();
-    setYear(Number(slider.value));
+    // Dragging by hand snaps to whole years.
+    setYear(Math.round(Number(slider.value)));
   };
 
   // ==================================================
