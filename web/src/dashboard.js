@@ -222,21 +222,82 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     return b;
   });
 
-  const slider = el("input", null, mapSection);
-  slider.type = "range";
-  slider.min = START_YEAR;
-  slider.max = END_YEAR;
-  // "any" lets the thumb glide between years during playback.
-  slider.step = "any";
-  slider.value = END_YEAR;
-  slider.setAttribute("aria-label", "Map year");
-  slider.style.cssText = "width:100%;margin:0";
+  // Timeline: a year axis you can hover to preview a year, then click or drag
+  // to pick it. Replaces the plain range input, which had no year marks.
+  const TIMELINE_H = 58;
+  const TRACK_Y = 30;
+  const timelineX = d3.scaleLinear()
+    .domain([START_YEAR, END_YEAR])
+    .range([18, W - 18]);
 
-  const sliderEnds = el("div", null, mapSection);
-  sliderEnds.style.cssText =
-    "display:flex;justify-content:space-between;font-size:11px;color:#777;margin-bottom:8px";
-  el("span", START_YEAR, sliderEnds);
-  el("span", END_YEAR, sliderEnds);
+  const timeline = d3.create("svg")
+    .attr("viewBox", [0, 0, W, TIMELINE_H])
+    .attr("role", "slider")
+    .attr("tabindex", 0)
+    .attr("aria-label", "Map year")
+    .attr("aria-valuemin", START_YEAR)
+    .attr("aria-valuemax", END_YEAR)
+    .style("width", "100%")
+    .style("display", "block")
+    .style("cursor", "pointer")
+    .style("touch-action", "none")
+    .style("margin-bottom", "6px");
+
+  timeline.append("line")
+    .attr("x1", timelineX(START_YEAR)).attr("x2", timelineX(END_YEAR))
+    .attr("y1", TRACK_Y).attr("y2", TRACK_Y)
+    .attr("stroke", "#ddd6d0").attr("stroke-width", 6).attr("stroke-linecap", "round");
+
+  const timelineProgress = timeline.append("line")
+    .attr("x1", timelineX(START_YEAR))
+    .attr("y1", TRACK_Y).attr("y2", TRACK_Y)
+    .attr("stroke", "#172638").attr("stroke-width", 6).attr("stroke-linecap", "round");
+
+  // A tick for every year, with labels every five years and at the end.
+  const labeledYear = year => year % 5 === 0 || year === END_YEAR;
+
+  timeline.append("g")
+    .selectAll("line")
+    .data(d3.range(START_YEAR, END_YEAR + 1))
+    .join("line")
+    .attr("x1", timelineX).attr("x2", timelineX)
+    .attr("y1", TRACK_Y + 6)
+    .attr("y2", year => TRACK_Y + (labeledYear(year) ? 12 : 9))
+    .attr("stroke", "#a8a29e");
+
+  timeline.append("g")
+    .selectAll("text")
+    .data(d3.range(START_YEAR, END_YEAR + 1).filter(labeledYear))
+    .join("text")
+    .attr("x", timelineX)
+    .attr("y", TRACK_Y + 25)
+    .attr("text-anchor", "middle")
+    .attr("font-size", 11)
+    .attr("fill", "#57534e")
+    .text(year => year);
+
+  // Hover preview: a bubble over the year under the cursor.
+  const timelineHover = timeline.append("g")
+    .attr("pointer-events", "none")
+    .style("display", "none");
+
+  timelineHover.append("rect")
+    .attr("x", -21).attr("y", 1).attr("width", 42).attr("height", 18).attr("rx", 3)
+    .attr("fill", "#172638");
+
+  const timelineHoverText = timelineHover.append("text")
+    .attr("y", 14.5)
+    .attr("text-anchor", "middle")
+    .attr("font-size", 12)
+    .attr("font-weight", 700)
+    .attr("fill", "white");
+
+  const timelineThumb = timeline.append("circle")
+    .attr("cy", TRACK_Y).attr("r", 9)
+    .attr("fill", "white").attr("stroke", "#172638").attr("stroke-width", 3)
+    .attr("pointer-events", "none");
+
+  mapSection.append(timeline.node());
 
   const legendHolder = el("div", null, mapSection);
 
@@ -456,7 +517,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   function updateUI() {
     const year = currentYear;
 
-    slider.value = position;
+    renderTimeline();
     dateLabel.textContent = year;
 
     if (!selectedISO3) return;
@@ -652,7 +713,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     pulses = [];
     // Snap the thumb to the year being shown.
     position = currentYear;
-    slider.value = position;
+    renderTimeline();
     playButton.textContent = "▶ Play";
     scheduleDraw();
   }
@@ -709,7 +770,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
         pulses = [];
       }
 
-      slider.value = position;
+      renderTimeline();
 
       // The year flips when the thumb passes the midpoint between two years,
       // so the label always matches the year nearest the thumb.
@@ -747,11 +808,69 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     setYear(END_YEAR);
   };
 
-  slider.oninput = () => {
-    pause();
-    // Dragging by hand snaps to whole years.
-    setYear(Math.round(Number(slider.value)));
-  };
+  // ---------- Timeline drawing and interaction ----------
+  function renderTimeline() {
+    // During playback the playhead sits between years; keep it on the track.
+    const x = timelineX(Math.max(START_YEAR, Math.min(END_YEAR, position)));
+
+    timelineProgress.attr("x2", x);
+    timelineThumb.attr("cx", x);
+
+    timeline
+      .attr("aria-valuenow", currentYear)
+      .attr("aria-valuetext", String(currentYear));
+  }
+
+  function timelineYearAt(event) {
+    const rect = timeline.node().getBoundingClientRect();
+    const x = (event.clientX - rect.left) * W / rect.width;
+    const year = Math.round(timelineX.invert(x));
+    return Math.max(START_YEAR, Math.min(END_YEAR, year));
+  }
+
+  function showTimelineHover(year) {
+    // Keep the bubble inside the timeline at either end.
+    const x = Math.max(22, Math.min(W - 22, timelineX(year)));
+    timelineHover.style("display", null).attr("transform", `translate(${x},0)`);
+    timelineHoverText.text(year);
+  }
+
+  let draggingTimeline = false;
+
+  timeline
+    .on("pointerdown", event => {
+      pause();
+      draggingTimeline = true;
+      timeline.node().setPointerCapture(event.pointerId);
+      setYear(timelineYearAt(event));
+    })
+    .on("pointermove", event => {
+      const year = timelineYearAt(event);
+      showTimelineHover(year);
+      if (draggingTimeline && year !== currentYear) setYear(year);
+    })
+    .on("pointerup pointercancel", () => {
+      draggingTimeline = false;
+    })
+    .on("pointerleave", () => {
+      if (!draggingTimeline) timelineHover.style("display", "none");
+    })
+    .on("keydown", event => {
+      const steps = {
+        ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1,
+        PageDown: -5, PageUp: 5
+      };
+      let year = null;
+
+      if (event.key in steps) year = currentYear + steps[event.key];
+      else if (event.key === "Home") year = START_YEAR;
+      else if (event.key === "End") year = END_YEAR;
+      else return;
+
+      event.preventDefault();
+      pause();
+      setYear(year);
+    });
 
   // ==================================================
   // 12. ZOOM AND HIT TESTING
