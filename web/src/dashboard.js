@@ -335,20 +335,37 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const pointYears = points.map(d => d.year);
 
-  const magnitudes = points
-    .map(d => d.mag)
-    .filter(d => d != null);
-
-  const magMin = Math.min(5, d3.min(magnitudes) ?? 5);
-  const magMax = Math.max(magMin + 0.1, d3.max(magnitudes) ?? 9);
+  // Dot color = magnitude. The range covers ~90% of deadly quakes (M4.5–M8);
+  // starting lower would spend half the scale on sizes that barely appear.
+  const magMin = 4.5;
+  const magMax = 8;
 
   const magnitudeColor = d3.scaleSequential(d3.interpolateYlOrRd)
     .domain([magMin, magMax])
     .clamp(true);
 
+  // Dot size = reported deaths, on a log scale: deaths span 1 to 316,000,
+  // so a linear or square-root scale would hide almost every deadly quake.
+  // 1 death ≈ 2.5px, 100 ≈ 8.5px, 10k ≈ 14.5px, 300k ≈ 19px.
+  const deathRadius = deaths => 2.5 + 3 * Math.log10(deaths);
+  const NO_DEATHS_RADIUS = 1.6;
+  const NO_DEATHS_COLOR = "#cbd5e1";
+
+  // Every reported count is at least 1, so "no count" always means unknown, never zero.
+  const dotRadius = d => d.deaths > 0 ? deathRadius(d.deaths) : NO_DEATHS_RADIUS;
+
   for (const p of points) {
+    p.deadly = p.deaths > 0;
+    p.r = dotRadius(p);
     p.color = p.mag == null ? "#aeb6c2" : magnitudeColor(p.mag);
   }
+
+  // Deadly quakes are drawn on top, biggest first so smaller ones stay visible.
+  const deadlyPoints = points
+    .filter(p => p.deadly)
+    .sort((a, b) => b.deaths - a.deaths);
+
+  const maxRadius = d3.max(deadlyPoints, p => p.r) ?? NO_DEATHS_RADIUS;
 
   const tree = d3.quadtree()
     .x(d => d.x)
@@ -380,7 +397,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const LEGEND_W = 340;
 
   const legend = d3.create("svg")
-    .attr("viewBox", [0, 0, W, 122])
+    .attr("viewBox", [0, 0, W, 150])
     .style("width", "100%")
     .style("display", "block");
 
@@ -422,10 +439,10 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   gradientLegend(
     12,
-    "Earthquake magnitude",
+    "Dot color: magnitude",
     magnitudeColor,
     d3.scaleLinear().domain([magMin, magMax]).range([0, LEGEND_W]),
-    null,
+    [4.5, 5, 6, 7, 8],
     d3.format(".1f")
   );
 
@@ -435,7 +452,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const hdiLegend = gradientLegend(
     460,
-    "Country: Human Development Index that year",
+    "Country color: HDI that year",
     hdiColor,
     hdiLegendScale,
     [HDI_DOMAIN[0], ...HDI_CUTOFFS, HDI_DOMAIN[1]],
@@ -455,12 +472,41 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       .text(name);
   });
 
-  legend.append("text")
-    .attr("x", 12)
-    .attr("y", 114)
-    .attr("font-size", 14)
-    .attr("fill", "#555")
-    .text("Country color = HDI in the selected year (darker = higher) · Gray = no HDI data for that country-year");
+  // Gray swatch for countries without HDI data, beside the HDI bar.
+  hdiLegend.append("rect")
+    .attr("x", LEGEND_W + 26).attr("y", 28).attr("width", 22).attr("height", 14)
+    .attr("fill", MISSING_HDI);
+  hdiLegend.append("text")
+    .attr("x", LEGEND_W + 54).attr("y", 40).attr("font-size", 14).attr("fill", "#555")
+    .text("No data");
+
+  // Dot size: reference circles drawn exactly as on the map.
+  const sizeLegend = legend.append("g").attr("transform", "translate(12,0)");
+
+  sizeLegend.append("text")
+    .attr("y", 128).attr("font-size", 16).attr("font-weight", 600)
+    .text("Dot size: reported deaths");
+
+  let sizeX = 228;
+  for (const [deaths, label] of [[1, "1"], [100, "100"], [10000, "10k"], [300000, "300k"]]) {
+    const r = deathRadius(deaths);
+    sizeX += r;
+    sizeLegend.append("circle")
+      .attr("cx", sizeX).attr("cy", 123).attr("r", r)
+      .attr("fill", magnitudeColor(6.5)).attr("fill-opacity", 0.8)
+      .attr("stroke", "#57534e").attr("stroke-width", 0.7);
+    sizeLegend.append("text")
+      .attr("x", sizeX + r + 5).attr("y", 128).attr("font-size", 14).attr("fill", "#555")
+      .text(label);
+    sizeX += r + 52;
+  }
+
+  sizeLegend.append("circle")
+    .attr("cx", sizeX + 20).attr("cy", 123).attr("r", NO_DEATHS_RADIUS + 0.6)
+    .attr("fill", "#94a3b8");
+  sizeLegend.append("text")
+    .attr("x", sizeX + 28).attr("y", 128).attr("font-size", 14).attr("fill", "#555")
+    .text("small faint dot = no death count recorded");
 
   legendHolder.append(legend.node());
 
@@ -533,21 +579,41 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     ctx.restore();
 
     const count = visibleCount();
-    ctx.globalAlpha = 0.85;
+    const offscreen = (x, y, r) =>
+      x < -r || x > W + r || y < -r || y > H + r;
+
+    // Quakes with no death count: small and faint, as context.
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = NO_DEATHS_COLOR;
 
     for (let i = 0; i < count; i++) {
       const p = points[i];
-      const [x, y] = transform.apply([p.x, p.y]);
+      if (p.deadly) continue;
 
-      if (
-        x < -5 || x > W + 5 ||
-        y < -5 || y > H + 5
-      ) continue;
+      const [x, y] = transform.apply([p.x, p.y]);
+      if (offscreen(x, y, p.r)) continue;
 
       ctx.beginPath();
-      ctx.arc(x, y, 2, 0, Math.PI * 2);
+      ctx.arc(x, y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Deadly quakes: size = deaths, color = magnitude.
+    ctx.globalAlpha = 0.8;
+    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = "rgba(255,255,255,0.7)";
+
+    for (const p of deadlyPoints) {
+      if (p.year > currentYear) continue;
+
+      const [x, y] = transform.apply([p.x, p.y]);
+      if (offscreen(x, y, p.r)) continue;
+
+      ctx.beginPath();
+      ctx.arc(x, y, p.r, 0, Math.PI * 2);
       ctx.fillStyle = p.color;
       ctx.fill();
+      ctx.stroke();
     }
 
     ctx.globalAlpha = 1;
@@ -564,7 +630,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       ]);
 
       ctx.beginPath();
-      ctx.arc(x, y, 3 + 12 * age, 0, Math.PI * 2);
+      ctx.arc(x, y, pulse.point.r + 12 * age, 0, Math.PI * 2);
       ctx.strokeStyle = pulse.point.color;
       ctx.globalAlpha = 1 - age;
       ctx.lineWidth = 1.4;
@@ -580,7 +646,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       ]);
 
       ctx.beginPath();
-      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.arc(x, y, dotRadius(selectedEvent) + 3, 0, Math.PI * 2);
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 2;
       ctx.stroke();
@@ -752,8 +818,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
         const count = visibleCount();
         const now = performance.now();
 
+        // Only deadly quakes pulse in, so the animation draws the eye to deaths.
         for (let i = previousCount; i < count; i++) {
-          pulses.push({point: points[i], born: now});
+          if (points[i].deadly) pulses.push({point: points[i], born: now});
         }
 
         updateUI();
@@ -883,13 +950,16 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     const [sx, sy] = pointer(event);
     const [x, y] = transform.invert([sx, sy]);
 
+    // Dots keep a fixed screen size while zooming, so hit areas scale by 1/k.
+    // A big circle is hit anywhere inside it; the closest center wins.
     let best = null;
-    let radius = 8 / transform.k;
+    let bestDistance = Infinity;
+    const search = (Math.max(maxRadius, 4) + 4) / transform.k;
 
     tree.visit((node, x0, y0, x1, y1) => {
       if (
-        x0 > x + radius || x1 < x - radius ||
-        y0 > y + radius || y1 < y - radius
+        x0 > x + search || x1 < x - search ||
+        y0 > y + search || y1 < y - search
       ) return true;
 
       if (!node.length) {
@@ -903,9 +973,10 @@ export function createDashboard({earthquakes, countryYears, borders}) {
               p.x - x,
               p.y - y
             );
+            const hit = (Math.max(p.r, 4) + 3) / transform.k;
 
-            if (distance <= radius) {
-              radius = distance;
+            if (distance <= hit && distance < bestDistance) {
+              bestDistance = distance;
               best = p;
             }
           }
