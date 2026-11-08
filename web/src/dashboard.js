@@ -349,7 +349,8 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // 1 death ≈ 2.5px, 100 ≈ 8.5px, 10k ≈ 14.5px, 300k ≈ 19px.
   const deathRadius = deaths => 2.5 + 3 * Math.log10(deaths);
   const NO_DEATHS_RADIUS = 1.6;
-  const NO_DEATHS_COLOR = "#cbd5e1";
+  const NO_DEATHS_COLOR = "#cbd5e1"; // on the dark map
+  const NO_COUNT_COLOR = "#94a3b8";  // same idea on white charts and legends
 
   // Every reported count is at least 1, so "no count" always means unknown, never zero.
   const dotRadius = d => d.deaths > 0 ? deathRadius(d.deaths) : NO_DEATHS_RADIUS;
@@ -503,7 +504,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   sizeLegend.append("circle")
     .attr("cx", sizeX + 20).attr("cy", 123).attr("r", NO_DEATHS_RADIUS + 0.6)
-    .attr("fill", "#94a3b8");
+    .attr("fill", NO_COUNT_COLOR);
   sizeLegend.append("text")
     .attr("x", sizeX + 28).attr("y", 128).attr("font-size", 14).attr("fill", "#555")
     .text("No death count recorded");
@@ -1119,6 +1120,17 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // country with itself holds its geology roughly constant.
   // One dot per quake (as in the HDI-vs-deaths scatter) keeps each event's
   // magnitude visible instead of hiding it in a yearly total.
+  // Stable pseudo-random offset in [-0.5, 0.5] from a quake's ID.
+  // (Hashing raw timestamps lined the dots up in diagonal stripes.)
+  function spread(d, seed) {
+    let h = 2166136261 ^ seed;
+    for (const ch of String(d.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    h ^= h >>> 13;
+    h = Math.imul(h, 0x5bd1e995);
+    h ^= h >>> 15;
+    return (h >>> 0) / 4294967295 - 0.5;
+  }
+
   function drawDetail(iso3, name) {
     detail.replaceChildren();
 
@@ -1134,10 +1146,12 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       return;
     }
 
-    const h = 400;
-    // Top margin leaves room for the legend row above the HDI band.
-    const margin = {top: 64, right: 20, bottom: 40, left: 72};
+    const h = 420;
+    // Top margin leaves room for the two legend rows above the HDI band.
+    const margin = {top: 84, right: 20, bottom: 40, left: 72};
     const plotBottom = h - margin.bottom;
+    // Strip along the bottom of the plot for quakes with no death count.
+    const NO_COUNT_LANE = 18;
 
     const x = d3.scaleLinear()
       .domain([START_YEAR - 0.5, END_YEAR + 0.5])
@@ -1148,7 +1162,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       .domain([0, Math.max(10, d3.max(withDeaths, d => d.deaths) ?? 0)])
       .nice()
       // Extra headroom so the largest dot doesn't overlap the HDI band.
-      .range([plotBottom, margin.top + 14 + 14]);
+      .range([plotBottom - NO_COUNT_LANE, margin.top + 14 + 14]);
 
     const r = d3.scaleSqrt()
       .domain([5, 9])
@@ -1224,6 +1238,14 @@ export function createDashboard({earthquakes, countryYears, borders}) {
         .text(`M${mag}`);
     });
 
+    // Second legend row: quakes with no death count, drawn as on the map.
+    key.append("circle")
+      .attr("cx", 4).attr("cy", 30).attr("r", 2.5)
+      .attr("fill", NO_COUNT_COLOR);
+    key.append("text")
+      .attr("x", 14).attr("y", 35).attr("font-size", 14).attr("fill", "#555")
+      .text("No death count recorded");
+
     const hdiKeyX = 450;
     key.append("text")
       .attr("x", hdiKeyX).attr("y", 5).attr("font-size", 14).attr("font-weight", 600)
@@ -1275,6 +1297,17 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       .attr("font-size", 14)
       .text("Reported deaths per quake (symlog)");
 
+    // Quakes with no death count: small gray dots in a strip below the zero line.
+    svg.append("g")
+      .attr("fill", NO_COUNT_COLOR)
+      .attr("fill-opacity", 0.6)
+      .selectAll("circle")
+      .data(quakes.filter(d => d.deaths == null))
+      .join("circle")
+      .attr("cx", d => x(d.year) + spread(d, 1) * yearWidth * 0.8)
+      .attr("cy", d => plotBottom - NO_COUNT_LANE / 2 + spread(d, 2) * 10)
+      .attr("r", 2);
+
     // Quakes with reported deaths: biggest drawn first so small ones stay on top.
     const isSelected = d => selectedEvent &&
       d.id === selectedEvent.id && d.timestamp === selectedEvent.timestamp;
@@ -1283,7 +1316,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       .selectAll("circle")
       .data(withDeaths.slice().sort((a, b) => (b.mag ?? 0) - (a.mag ?? 0)))
       .join("circle")
-      .attr("cx", d => x(d.year) + jitter(d.timestamp) * yearWidth * 0.5)
+      .attr("cx", d => x(d.year) + spread(d, 3) * yearWidth * 0.5)
       .attr("cy", d => y(d.deaths))
       .attr("r", d => r(d.mag ?? 5))
       .attr("fill", d => d.mag == null ? "#aeb6c2" : magnitudeColor(d.mag))
