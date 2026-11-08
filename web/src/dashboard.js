@@ -224,7 +224,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   // Timeline: a year axis you can hover to preview a year, then click or drag
   // to pick it. Replaces the plain range input, which had no year marks.
-  const TIMELINE_H = 58;
+  const TIMELINE_H = 62;
   const TRACK_Y = 30;
   const timelineX = d3.scaleLinear()
     .domain([START_YEAR, END_YEAR])
@@ -270,9 +270,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     .data(d3.range(START_YEAR, END_YEAR + 1).filter(labeledYear))
     .join("text")
     .attr("x", timelineX)
-    .attr("y", TRACK_Y + 25)
+    .attr("y", TRACK_Y + 28)
     .attr("text-anchor", "middle")
-    .attr("font-size", 11)
+    .attr("font-size", 14)
     .attr("fill", "#57534e")
     .text(year => year);
 
@@ -282,13 +282,13 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     .style("display", "none");
 
   timelineHover.append("rect")
-    .attr("x", -21).attr("y", 1).attr("width", 42).attr("height", 18).attr("rx", 3)
+    .attr("x", -24).attr("y", 0).attr("width", 48).attr("height", 20).attr("rx", 3)
     .attr("fill", "#172638");
 
   const timelineHoverText = timelineHover.append("text")
-    .attr("y", 14.5)
+    .attr("y", 15)
     .attr("text-anchor", "middle")
-    .attr("font-size", 12)
+    .attr("font-size", 14)
     .attr("font-weight", 700)
     .attr("fill", "white");
 
@@ -412,8 +412,12 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // ==================================================
   // 7. LEGENDS
   // ==================================================
+  // Font sizes are in viewBox units; the SVG renders at roughly 0.95×,
+  // so these land close to the page's 13–16px text.
+  const LEGEND_W = 340;
+
   const legend = d3.create("svg")
-    .attr("viewBox", [0, 0, W, 100])
+    .attr("viewBox", [0, 0, W, 122])
     .style("width", "100%")
     .style("display", "block");
 
@@ -422,17 +426,17 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       .attr("transform", `translate(${x},0)`);
 
     g.append("text")
-      .attr("y", 14)
-      .attr("font-size", 12)
+      .attr("y", 18)
+      .attr("font-size", 16)
       .attr("font-weight", 600)
       .text(title);
 
-    for (let i = 0; i < 280; i++) {
+    for (let i = 0; i < LEGEND_W; i++) {
       g.append("rect")
         .attr("x", i)
-        .attr("y", 22)
+        .attr("y", 28)
         .attr("width", 1.2)
-        .attr("height", 11)
+        .attr("height", 14)
         .attr("fill", color(scale.invert(i)));
     }
 
@@ -445,8 +449,9 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     else axis.ticks(5);
 
     g.append("g")
-      .attr("transform", "translate(0,33)")
+      .attr("transform", "translate(0,42)")
       .call(axis)
+      .attr("font-size", 14)
       .call(g => g.select(".domain").remove());
 
     return g;
@@ -456,17 +461,17 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     12,
     "Earthquake magnitude",
     magnitudeColor,
-    d3.scaleLinear().domain([magMin, magMax]).range([0, 280]),
+    d3.scaleLinear().domain([magMin, magMax]).range([0, LEGEND_W]),
     null,
     d3.format(".1f")
   );
 
   const hdiLegendScale = d3.scaleLinear()
     .domain(HDI_DOMAIN)
-    .range([0, 280]);
+    .range([0, LEGEND_W]);
 
   const hdiLegend = gradientLegend(
-    410,
+    460,
     "Country: Human Development Index that year",
     hdiColor,
     hdiLegendScale,
@@ -480,17 +485,17 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   ["Low", "Medium", "High", "Very high"].forEach((name, i) => {
     hdiLegend.append("text")
       .attr("x", hdiLegendScale((groupEdges[i] + groupEdges[i + 1]) / 2))
-      .attr("y", 66)
+      .attr("y", 86)
       .attr("text-anchor", "middle")
-      .attr("font-size", 10)
+      .attr("font-size", 13)
       .attr("fill", "#555")
       .text(name);
   });
 
   legend.append("text")
     .attr("x", 12)
-    .attr("y", 90)
-    .attr("font-size", 12)
+    .attr("y", 114)
+    .attr("font-size", 14)
     .attr("fill", "#555")
     .text("Country color = HDI in the selected year (darker = higher) · Gray = no HDI data for that country-year");
 
