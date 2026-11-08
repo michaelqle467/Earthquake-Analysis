@@ -241,6 +241,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     .style("display", "block")
     .style("cursor", "pointer")
     .style("touch-action", "none")
+    .style("outline", "none") // no browser focus ring; keyboard focus thickens the thumb instead
     .style("margin-bottom", "6px");
 
   timeline.append("line")
@@ -281,16 +282,12 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     .attr("pointer-events", "none")
     .style("display", "none");
 
-  timelineHover.append("rect")
-    .attr("x", -24).attr("y", 0).attr("width", 48).attr("height", 20).attr("rx", 3)
-    .attr("fill", "#172638");
-
   const timelineHoverText = timelineHover.append("text")
     .attr("y", 15)
     .attr("text-anchor", "middle")
     .attr("font-size", 14)
     .attr("font-weight", 700)
-    .attr("fill", "white");
+    .attr("fill", "#333");
 
   const timelineThumb = timeline.append("circle")
     .attr("cy", TRACK_Y).attr("r", 9)
@@ -860,6 +857,13 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     .on("pointerleave", () => {
       if (!draggingTimeline) timelineHover.style("display", "none");
     })
+    // Keyboard users still need to see where focus is: thicken the thumb
+    // ring only for keyboard focus, not after a mouse click.
+    .on("focus", () => {
+      const keyboard = timeline.node().matches(":focus-visible");
+      timelineThumb.attr("stroke-width", keyboard ? 5 : 3);
+    })
+    .on("blur", () => timelineThumb.attr("stroke-width", 3))
     .on("keydown", event => {
       const steps = {
         ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1,
