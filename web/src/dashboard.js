@@ -167,12 +167,14 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     return node;
   }
 
-  el("h2", "Earthquakes, human development, and reported deaths · 1990–2023");
+  el("h2", "Earthquakes, human development, and reported deaths · 1990–2023")
+    .style.cssText = "font-size:17px;font-weight:500;color:#4a4440;margin:16px 0 18px";
 
-  // Each section sits on its own lightly tinted card so the two read as separate parts.
+  // Each section is a white card on the stone page, with a navy rule on top,
+  // so the two sections read as separate parts.
   const sectionStyle =
-    "margin:18px 0 28px;padding:4px 22px 18px;background:#f3f5f8;" +
-    "border:1px solid #e3e7ee;border-radius:12px";
+    "margin:0 0 24px;padding:4px 22px 18px;background:white;" +
+    "border-top:4px solid #172638;box-shadow:0 1px 3px rgba(0,0,0,.08)";
 
   // The HDI comparison is the overview, so its section comes first.
   // Its contents are built in section 14.
@@ -244,7 +246,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const canvas = el("canvas", null, mapWrapper);
 
   canvas.style.cssText =
-    "display:block;width:100%;height:auto;cursor:grab;touch-action:none;border-radius:6px";
+    "display:block;width:100%;height:auto;cursor:grab;touch-action:none";
 
   // Big year in the map's empty top-left corner, where the eye is during playback.
   const dateLabel = el("div", null, mapWrapper);
@@ -268,7 +270,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const selectionInfo = el("div", null, mapSection);
 
   selectionInfo.style.cssText =
-    "margin-top:12px;padding:12px;background:white;border:1px solid #e3e7ee;border-radius:6px;font-size:14px";
+    "margin-top:12px;padding:12px;background:#f5f3f0;border:1px solid #e7e2db;font-size:14px";
 
   const selectedTitle = el(
     "div",
