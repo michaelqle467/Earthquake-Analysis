@@ -219,11 +219,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     return b;
   });
 
-  const dateLabel = el("strong", "", controls);
-
-  dateLabel.style.cssText =
-    "margin-left:8px;font-variant-numeric:tabular-nums";
-
   const slider = el("input", null, mapSection);
   slider.type = "range";
   slider.min = START_YEAR;
@@ -232,7 +227,13 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   slider.step = "any";
   slider.value = END_YEAR;
   slider.setAttribute("aria-label", "Map year");
-  slider.style.width = "100%";
+  slider.style.cssText = "width:100%;margin:0";
+
+  const sliderEnds = el("div", null, mapSection);
+  sliderEnds.style.cssText =
+    "display:flex;justify-content:space-between;font-size:11px;color:#777;margin-bottom:8px";
+  el("span", START_YEAR, sliderEnds);
+  el("span", END_YEAR, sliderEnds);
 
   const legendHolder = el("div", null, mapSection);
 
@@ -243,6 +244,15 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   canvas.style.cssText =
     "display:block;width:100%;height:auto;cursor:grab;touch-action:none;border-radius:6px";
+
+  // Big year in the map's empty top-left corner, where the eye is during playback.
+  const dateLabel = el("div", null, mapWrapper);
+
+  dateLabel.style.cssText = `
+    position:absolute;top:8px;left:16px;pointer-events:none;
+    font-size:clamp(22px,5vw,44px);font-weight:700;line-height:1;
+    color:rgba(255,255,255,.88);font-variant-numeric:tabular-nums;
+  `;
 
   const tooltip = el("div", null, mapWrapper);
 
