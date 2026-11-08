@@ -14,8 +14,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   const END_YEAR = 2023;
   const msPerYear = 1000; // at 1× speed
   const SPEEDS = [1, 2, 4];
-  const loopHoldMs = 1500; // pause on the final year before looping
-
   // One HDI color scale for every view: pale = low, deep blue = high.
   // Sequential because HDI is ordered with no meaningful midpoint.
   // Blues keep the yellow-to-red magnitude dots readable on top.
@@ -683,14 +681,15 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   function play() {
     if (!points.length) return;
     if (currentYear >= END_YEAR) currentYear = START_YEAR;
-    position = currentYear;
+    // Each year owns the span year ± 0.5, so starting half a year early
+    // gives the first year the same screen time as every other year.
+    position = currentYear - 0.5;
 
     playing = true;
     playButton.textContent = "❚❚ Pause";
     tooltip.style.display = "none";
 
     let lastFrame = null;
-    let heldAtEnd = 0;
 
     updateUI();
 
@@ -699,7 +698,15 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       const dt = lastFrame == null ? 0 : elapsed - lastFrame;
       lastFrame = elapsed;
 
-      position = Math.min(END_YEAR, position + dt * speed / msPerYear);
+      position += dt * speed / msPerYear;
+
+      // Loop seamlessly: once the last year's span ends, wrap to the first
+      // year, so 2023 → 1990 is just another step at the same pace.
+      if (position >= END_YEAR + 0.5) {
+        position -= END_YEAR - START_YEAR + 1;
+        pulses = [];
+      }
+
       slider.value = position;
 
       // The year flips when the thumb passes the midpoint between two years,
@@ -722,19 +729,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       }
 
       drawMap();
-
-      // Loop: hold the last year briefly so it can be read, then start over.
-      if (position >= END_YEAR) {
-        heldAtEnd += dt;
-
-        if (heldAtEnd >= loopHoldMs) {
-          heldAtEnd = 0;
-          pulses = [];
-          position = START_YEAR;
-          currentYear = START_YEAR;
-          updateUI();
-        }
-      }
     });
   }
 
