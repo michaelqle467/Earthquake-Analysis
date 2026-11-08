@@ -37,14 +37,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       : d3.format(`,.${digits}f`)(value);
   }
 
-  // Only the country GDP scatterplot (section 13) still uses this.
-  function showGrowth(value) {
-    if (value == null) return "Real growth unavailable";
-    if (value > 0) return `▲ Real growth: +${d3.format(".1f")(value)}%`;
-    if (value < 0) return `▼ Real growth: ${d3.format(".1f")(value)}%`;
-    return "Real growth: 0.0%";
-  }
-
   // ==================================================
   // 2. COUNTRY-YEAR LOOKUPS
   // ==================================================
@@ -67,14 +59,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       : `HDI ${year}: ${row.hdi.toFixed(3)} (${row.hdi_group})`;
   }
 
-  function getGDP(iso3, year) {
-    return countryYear.get(`${iso3}|${year}`)?.gdp ?? null;
-  }
-
-  function getGrowth(iso3, year) {
-    // Values are percentages already: 2.1 means 2.1%.
-    return countryYear.get(`${iso3}|${year}`)?.gdp_growth ?? null;
-  }
 
   // ==================================================
   // 3. EARTHQUAKE RECORDS
@@ -94,7 +78,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // 4. COUNTRY-YEAR DEATH TOTALS
   // ==================================================
   const yearly = new Map();
-  const trajectories = new Map();
 
   const grouped = d3.group(
     records.filter(d => d.iso3),
@@ -103,8 +86,6 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   );
 
   for (const [iso3, years] of grouped) {
-    const trajectory = [];
-
     for (const [year, rows] of years) {
       const reported = rows.filter(row => row.deaths != null).length;
 
@@ -118,26 +99,11 @@ export function createDashboard({earthquakes, countryYears, borders}) {
         reported,
         deaths
       });
-
-      const gdp = getGDP(iso3, year);
-
-      if (gdp > 0 && deaths != null) {
-        trajectory.push({
-          year,
-          gdp,
-          growth: getGrowth(iso3, year),
-          deaths,
-          events: rows.length,
-          reported
-        });
-      }
     }
-
-    trajectories.set(
-      iso3,
-      trajectory.sort((a, b) => a.year - b.year)
-    );
   }
+
+  // Every mapped quake per country, for the country history chart (section 13).
+  const quakesByCountry = d3.group(records.filter(d => d.iso3), d => d.iso3);
 
   function currentImpact(iso3) {
     return yearly.get(`${iso3}|${currentYear}`) ??
@@ -188,7 +154,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   el(
     "p",
-    "Scroll to zoom · Drag to pan · Hover for details · Click an earthquake or country for its trajectory",
+    "Scroll to zoom · Drag to pan · Hover for details · Click an earthquake or country for its earthquake history",
     mapSection
   ).style.cssText = "font-size:13px;color:#555";
 
@@ -341,7 +307,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const detailHeading = el(
     "h3",
-    "Selected country: full 1990–2023 trajectory",
+    "Country earthquake history: click a country on the map",
     mapSection
   );
 
@@ -1028,7 +994,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
             : `Event-year HDI: ${p.hdi.toFixed(3)} (${p.hdi_group})`,
 
           p.iso3
-            ? "Click for the country's full trajectory"
+            ? "Click for the country's earthquake history"
             : "Country assignment unavailable"
         ]);
 
@@ -1074,152 +1040,192 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     });
 
   // ==================================================
-  // 13. CONNECTED SCATTERPLOT
+  // 13. COUNTRY EARTHQUAKE HISTORY
   // ==================================================
+  // Iterates on the team's GDP-vs-deaths connected scatterplot: still one
+  // country with deaths on a log-like axis, but the x-axis is now the year
+  // and the background shows the country's HDI each year. Comparing a
+  // country with itself holds its geology roughly constant.
+  // One dot per quake (as in the HDI-vs-deaths scatter) keeps each event's
+  // magnitude visible instead of hiding it in a yearly total.
   function drawDetail(iso3, name) {
     detail.replaceChildren();
 
-    detailHeading.textContent =
-      `${name}: GDP and annual reported earthquake deaths`;
+    detailHeading.textContent = `${name}: earthquakes and human development, 1990–2023`;
+
+    const quakes = quakesByCountry.get(iso3) ?? [];
+    const withDeaths = quakes.filter(d => d.deaths != null);
 
     const note = document.createElement("p");
-    note.style.cssText = "font-size:13px;color:#555";
-
+    note.style.cssText = "font-size:13px;color:#555;margin-top:0";
     note.textContent =
-      "Full 1990–2023 trajectory, independent of the map timeline. " +
-      "GDP is in current US dollars. Missing deaths are not zero; unavailable years are skipped.";
-
+      `Each dot is an earthquake with a reported death count (${fmt(withDeaths.length)} of ` +
+      `${fmt(quakes.length)} recorded quakes); bigger, redder dots are stronger quakes. ` +
+      "The band on top and the background show the country's HDI each year, on the map's scale. " +
+      "Ticks under the axis mark every recorded quake, including those with unknown deaths, which are not zero. " +
+      "This chart covers the full period and doesn't follow the map timeline.";
     detail.append(note);
 
-    const values = trajectories.get(iso3) || [];
-
-    if (!values.length) {
+    if (!quakes.length) {
       const message = document.createElement("p");
-
-      message.textContent =
-        "No country-years have both positive GDP and reported deaths.";
-
+      message.textContent = `No earthquakes are recorded for ${name} in 1990–2023.`;
       detail.append(message);
       return;
     }
 
-    const h = 420;
-    const margin = {
-      top: 30,
-      right: 55,
-      bottom: 65,
-      left: 85
-    };
+    const h = 400;
+    const margin = {top: 34, right: 20, bottom: 78, left: 72};
+    const plotBottom = h - margin.bottom;
 
-    let [minGDP, maxGDP] = d3.extent(values, d => d.gdp);
-
-    if (minGDP === maxGDP) {
-      minGDP /= 1.2;
-      maxGDP *= 1.2;
-    }
-
-    const x = d3.scaleLog()
-      .domain([minGDP, maxGDP])
-      .nice()
+    const x = d3.scaleLinear()
+      .domain([START_YEAR - 0.5, END_YEAR + 0.5])
       .range([margin.left, W - margin.right]);
 
     const y = d3.scaleSymlog()
       .constant(10)
-      .domain([
-        0,
-        Math.max(1, d3.max(values, d => d.deaths))
-      ])
+      .domain([0, Math.max(10, d3.max(withDeaths, d => d.deaths) ?? 0)])
       .nice()
-      .range([h - margin.bottom, margin.top]);
+      // Extra headroom so the largest dot doesn't overlap the HDI band.
+      .range([plotBottom, margin.top + 14 + 14]);
+
+    const r = d3.scaleSqrt()
+      .domain([5, 9])
+      .range([3, 13])
+      .clamp(true);
 
     const svg = d3.create("svg")
       .attr("viewBox", [0, 0, W, h])
+      .attr("role", "img")
+      .attr("aria-label", `Earthquakes with reported deaths in ${name} by year, over the country's HDI`)
       .style("display", "block")
       .style("width", "100%")
       .style("height", "auto");
 
-    svg.append("g")
-      .attr(
-        "transform",
-        `translate(0,${h - margin.bottom})`
-      )
-      .call(d3.axisBottom(x).ticks(6, "~s"));
+    // HDI by year: a solid ribbon on top, and a faint wash behind the plot.
+    const years = d3.range(START_YEAR, END_YEAR + 1).map(year => {
+      const row = countryYear.get(`${iso3}|${year}`);
+      return {year, hdi: row?.hdi ?? null, group: row?.hdi_group ?? null};
+    });
+    const yearColor = d => d.hdi == null ? MISSING_HDI : hdiColor(d.hdi);
+    const yearWidth = x(START_YEAR + 0.5) - x(START_YEAR - 0.5);
 
     svg.append("g")
-      .attr(
-        "transform",
-        `translate(${margin.left},0)`
-      )
-      .call(d3.axisLeft(y).ticks(6, "~s"));
+      .attr("shape-rendering", "crispEdges") // no hairline seams between years
+      .selectAll("rect")
+      .data(years)
+      .join("rect")
+      .attr("x", d => x(d.year - 0.5))
+      .attr("width", yearWidth)
+      .attr("y", margin.top + 14)
+      .attr("height", plotBottom - margin.top - 14)
+      .attr("fill", yearColor)
+      .attr("opacity", 0.22);
+
+    svg.append("g")
+      .attr("shape-rendering", "crispEdges") // no hairline seams between years
+      .selectAll("rect")
+      .data(years)
+      .join("rect")
+      .attr("x", d => x(d.year - 0.5))
+      .attr("width", yearWidth)
+      .attr("y", margin.top)
+      .attr("height", 12)
+      .attr("fill", yearColor)
+      .append("title")
+      .text(d => d.hdi == null
+        ? `${d.year}: HDI unavailable`
+        : `${d.year}: HDI ${d.hdi.toFixed(3)} (${d.group})`);
 
     svg.append("text")
-      .attr(
-        "x",
-        (margin.left + W - margin.right) / 2
-      )
-      .attr("y", h - 15)
-      .attr("text-anchor", "middle")
+      .attr("x", margin.left - 8)
+      .attr("y", margin.top + 10)
+      .attr("text-anchor", "end")
       .attr("font-size", 13)
-      .text("GDP (current US$, log scale)");
+      .attr("fill", "#555")
+      .text("HDI");
+
+    // Axes
+    svg.append("g")
+      .attr("transform", `translate(0,${plotBottom})`)
+      .call(d3.axisBottom(x)
+        .tickValues(d3.range(START_YEAR, END_YEAR + 1).filter(year => year % 5 === 0 || year === END_YEAR))
+        .tickFormat(d3.format("d")))
+      .attr("font-size", 13);
+
+    svg.append("g")
+      .attr("transform", `translate(${margin.left},0)`)
+      // Powers of ten read cleanly on a symlog axis; automatic ticks bunch up at the top.
+      .call(d3.axisLeft(y)
+        .tickValues([0, 10, 100, 1000, 10000, 100000, 1000000].filter(v => v <= y.domain()[1]))
+        .tickFormat(d3.format("~s")))
+      .attr("font-size", 13);
 
     svg.append("text")
       .attr("transform", "rotate(-90)")
-      .attr(
-        "x",
-        -(margin.top + h - margin.bottom) / 2
-      )
+      .attr("x", -(margin.top + plotBottom) / 2)
       .attr("y", 18)
       .attr("text-anchor", "middle")
-      .attr("font-size", 13)
-      .text("Annual reported deaths (symlog scale)");
+      .attr("font-size", 14)
+      .text("Reported deaths per quake (symlog)");
 
-    svg.append("path")
-      .datum(values)
-      .attr("fill", "none")
-      .attr("stroke", "#2563eb")
-      .attr("stroke-width", 2)
-      .attr(
-        "d",
-        d3.line()
-          .x(d => x(d.gdp))
-          .y(d => y(d.deaths))
-      );
-
-    const dots = svg.append("g")
-      .selectAll("circle")
-      .data(values)
-      .join("circle")
-      .attr("cx", d => x(d.gdp))
-      .attr("cy", d => y(d.deaths))
-      .attr("r", 4.5)
-      .attr("fill", "#2563eb")
-      .attr("stroke", "white")
-      .attr("stroke-width", 1);
-
-    dots.append("title")
-      .text(d => [
-        name,
-        `Year: ${d.year}`,
-        `GDP: $${fmt(d.gdp)}`,
-        showGrowth(d.growth),
-        `Reported deaths: ${fmt(d.deaths)}`,
-        `Earthquake records: ${d.events}`,
-        `Records with death counts: ${d.reported}`
-      ].join("\n"));
-
-    const endpoints = values.length === 1
-      ? values
-      : [values[0], values[values.length - 1]];
+    // Every recorded quake, as a rug under the axis.
+    const rugY = plotBottom + 34;
 
     svg.append("g")
-      .selectAll("text")
-      .data(endpoints)
-      .join("text")
-      .attr("x", d => x(d.gdp))
-      .attr("y", d => y(d.deaths) - 11)
-      .attr("text-anchor", "middle")
-      .attr("font-size", 11)
-      .text(d => d.year);
+      .attr("stroke", "#78716c")
+      .attr("stroke-opacity", 0.35)
+      .selectAll("line")
+      .data(quakes)
+      .join("line")
+      .attr("x1", d => x(d.year) + (jitter(d.timestamp) * yearWidth * 0.8))
+      .attr("x2", d => x(d.year) + (jitter(d.timestamp) * yearWidth * 0.8))
+      .attr("y1", rugY)
+      .attr("y2", rugY + 10);
+
+    svg.append("text")
+      .attr("x", margin.left - 8)
+      .attr("y", rugY + 9)
+      .attr("text-anchor", "end")
+      .attr("font-size", 12)
+      .attr("fill", "#555")
+      .text("All quakes");
+
+    // Quakes with reported deaths: biggest drawn first so small ones stay on top.
+    const isSelected = d => selectedEvent &&
+      d.id === selectedEvent.id && d.timestamp === selectedEvent.timestamp;
+
+    svg.append("g")
+      .selectAll("circle")
+      .data(withDeaths.slice().sort((a, b) => (b.mag ?? 0) - (a.mag ?? 0)))
+      .join("circle")
+      .attr("cx", d => x(d.year) + jitter(d.timestamp) * yearWidth * 0.5)
+      .attr("cy", d => y(d.deaths))
+      .attr("r", d => r(d.mag ?? 5))
+      .attr("fill", d => d.mag == null ? "#aeb6c2" : magnitudeColor(d.mag))
+      .attr("fill-opacity", 0.85)
+      .attr("stroke", d => isSelected(d) ? "#000" : "#44403c")
+      .attr("stroke-width", d => isSelected(d) ? 2.5 : 0.8)
+      .append("title")
+      .text(d => [
+        d.location,
+        d.approximateTime
+          ? `Year: ${d.year}`
+          : `Date: ${d3.utcFormat("%Y-%m-%d")(new Date(d.timestamp))}`,
+        `Magnitude: ${showNumber(d.mag, 1)}`,
+        `Reported deaths: ${fmt(d.deaths)}`,
+        `Injuries: ${showNumber(d.injuries)}`,
+        hdiText(iso3, d.year)
+      ].join("\n"));
+
+    if (!withDeaths.length) {
+      svg.append("text")
+        .attr("x", (margin.left + W - margin.right) / 2)
+        .attr("y", (margin.top + plotBottom) / 2)
+        .attr("text-anchor", "middle")
+        .attr("font-size", 14)
+        .attr("fill", "#555")
+        .text(`None of ${name}'s recorded quakes have a reported death count.`);
+    }
 
     detail.append(svg.node());
   }
@@ -1229,7 +1235,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
   // 14. HDI COMPARISON: FULL PERIOD, INDEPENDENT OF PLAYBACK
   // ==================================================
   el("h3", "Human development and reported earthquake fatalities", comparison);
-  el("p", "Compare earthquakes of similar magnitude across event-year HDI groups. This view always covers 1990–2023 and is independent of map playback. Click an event to locate it on the map and open its country trajectory.", comparison);
+  el("p", "Compare earthquakes of similar magnitude across event-year HDI groups. This view always covers 1990–2023 and is independent of map playback. Click an event to locate it on the map and open its country's earthquake history.", comparison);
 
   const filterRow = el("div", null, comparison);
   filterRow.style.cssText = "display:flex;gap:16px;flex-wrap:wrap;align-items:center";
@@ -1292,7 +1298,7 @@ export function createDashboard({earthquakes, countryYears, borders}) {
       selectedTitle.textContent = "Country assignment unavailable for the selected event.";
       selectedHDI.textContent = "";
       selectedImpact.textContent = "";
-      detailHeading.textContent = "Country trajectory unavailable";
+      detailHeading.textContent = "Country history unavailable";
       detail.replaceChildren();
     }
     comparisonSelectedKey = d.key;
