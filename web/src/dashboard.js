@@ -144,23 +144,41 @@ export function createDashboard({earthquakes, countryYears, borders}) {
 
   const taskSection = el("section");
   taskSection.style.cssText = sectionStyle;
-  el("h3", "Usability test: explore the visualization", taskSection);
+  el("h3", "Usability Test: Explore the Visualization", taskSection);
   el(
     "p",
-    "Try these tasks as you explore. There are no right or wrong answers; please describe what you are looking for and anything that feels confusing.",
+    "Try the following tasks as you explore the visualization. There are no right or wrong answers. Please describe what you are looking for, what you expect to happen, and anything that feels confusing or difficult.",
     taskSection
   );
   const taskList = el("ol", null, taskSection);
   taskList.style.cssText = "padding-left:24px;line-height:1.6";
   [
-    "Choose a year on the map. What can you learn about the earthquakes shown?",
-    "Select an earthquake and inspect its details. What do its appearance and details tell you?",
-    "Select a country and explore its earthquake history and human development over time. What patterns do you notice?",
-    "In the comparison chart, compare reported fatalities for earthquakes between magnitude 6 and 7 across the HDI groups. What is clear or difficult to interpret?",
-    "Change the magnitude range. What changes in the chart, and what stays the same?",
-    "Select an event in the comparison chart and find it on the map. How easy is it to connect the two views?",
-    "What conclusions about fatalities and HDI can you draw? What can’t this visualization tell you?"
-  ].forEach(task => el("li", task, taskList));
+    ["Task 1: Explore the Map", "Choose a year on the map. What can you learn about the earthquakes shown for that year?"],
+    ["Task 2: Inspect an Earthquake", "Select an earthquake and inspect its details. What do its appearance and the information provided tell you?"],
+    ["Task 3: Explore a Country", "Select a country and explore its earthquake history and human development over time. What patterns or changes do you notice?"],
+    ["Task 4: Compare Fatalities Across HDI Groups", "In the comparison chart, compare reported fatalities for earthquakes between magnitude 6 and 7 across the HDI groups. What differences do you notice? Is anything difficult to interpret?"],
+    ["Task 5: Adjust the Magnitude Range", "Change the magnitude range. What changes in the chart? What stays the same? How does this affect your interpretation?"],
+    ["Task 6: Connect the Chart and Map", "Select an event in the comparison chart and find the corresponding earthquake on the map. How easy or difficult is it to connect the two views?"],
+    ["Task 7: Interpret the Findings", "Based on your exploration, what conclusions can you draw about the relationship between earthquake fatalities and HDI? What questions remain unanswered by the visualization?"]
+  ].forEach(([title, description]) => {
+    const item = el("li", null, taskList);
+    const heading = el("strong", title, item);
+    heading.append(document.createTextNode(". "));
+    item.append(document.createTextNode(description));
+  });
+
+  el("h4", "Debriefing Questions", taskSection);
+  const debriefList = el("ol", null, taskSection);
+  debriefList.style.cssText = "padding-left:24px;line-height:1.6";
+  [
+    "Was the purpose of the visualization clear when you first opened it?",
+    "Which interaction or feature was easiest to understand? Which was most difficult?",
+    "Were any labels, legends, colors, or visual encodings confusing?",
+    "Did you ever expect something to happen when interacting with the visualization but get a different result?",
+    "Was there any information you wanted to explore but couldn't find?",
+    "What was the most interesting thing you discovered?",
+    "If you could change one thing about the visualization, what would it be?"
+  ].forEach(question => el("li", question, debriefList));
 
   // The HDI comparison is the overview, so its section comes first.
   // Its contents are built in section 14.
