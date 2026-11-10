@@ -1,0 +1,138 @@
+.quake-story {
+  --quake-ink: #1d2833;
+  --quake-paper: #faf7ef;
+  --quake-red: #b82936;
+  background: var(--quake-paper);
+  color: var(--quake-ink);
+  font-family: Georgia, serif;
+}
+
+.quake-scene {
+  box-sizing: border-box;
+  min-height: 90svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: clamp(2rem, 7vw, 5rem) 1.25rem;
+  text-align: center;
+}
+
+.quake-scene + .quake-scene { border-top: 1px solid #d9d2c5; }
+.quake-title { min-height: 100svh; }
+.quake-title, .quake-stat {
+  align-items: flex-start;
+  text-align: left;
+  padding-inline: clamp(1.5rem, 7vw, 5rem);
+}
+.quake-title h1 {
+  position: relative;
+  font-size: clamp(2.15rem, 5.4vw, 4.65rem);
+  font-weight: 600;
+  max-width: 22ch;
+  line-height: 1.08;
+  margin: .55em 0 .85em;
+}
+.quake-magnitude {
+  margin: 0 0 1.15rem;
+  color: #983642;
+  font: 650 1rem/1.4 system-ui, sans-serif;
+}
+.quake-story h2 { font-size: clamp(1.6rem, 4vw, 2.75rem); line-height: 1.14; max-width: 26ch; margin: .25em 0 .6em; }
+.quake-title a { color: inherit; text-underline-offset: .25em; }
+.quake-kicker, .quake-caption { font: 500 .9rem/1.5 system-ui, sans-serif; }
+.quake-kicker { text-transform: uppercase; letter-spacing: .13em; }
+.quake-number { color: #983642; font-size: clamp(1.7rem, 7.6vw, 5.6rem); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.045em; margin: .1em 0 .25em; }
+.quake-epicenter svg { display: block; width: min(100%, 800px); background: #e3ebf0; border: 1px solid #c2d0da; }
+.quake-epicenter path { fill: #becdd7; stroke: #f5f6f6; stroke-width: 1; }
+.quake-epicenter .quake-country-focus { fill: #7595aa; }
+.quake-marker { fill: var(--quake-red); stroke: white; stroke-width: 1.5; }
+.quake-pulse { fill: none; stroke: var(--quake-red); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.quake-pulse { animation: quake-epicenter-pulse 2s ease-out infinite; }
+@keyframes quake-epicenter-pulse {
+  from { opacity: .8; transform: scale(1); }
+  to { opacity: 0; transform: scale(4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quake-pulse { animation: none; }
+}
+.quake-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.quake-story {
+  box-shadow: 0 0 0 100vmax var(--quake-paper);
+  clip-path: inset(0 -100vmax);
+}
+.quake-trend svg { display: block; width: min(100%, 760px); font: 13px system-ui, sans-serif; }
+.quake-trend-line { fill: none; stroke: #426c85; stroke-width: 2; }
+.quake-trend-dot { fill: #426c85; }
+
+.quake-map-label {
+  fill: #334957;
+  stroke: #e3ebf0;
+  stroke-width: 3px;
+  paint-order: stroke;
+  text-anchor: middle;
+  font: 500 13px system-ui, sans-serif;
+  pointer-events: none;
+}
+.quake-map-label-focus { fill: #172e3e; font-weight: 700; }
+
+.quake-epicenter svg { overflow: hidden; }
+.quake-trend-endpoint { fill: #983642; stroke: #faf7ef; stroke-width: 2; }
+.quake-trend-year { fill: #983642; font: 650 14px system-ui, sans-serif; paint-order: stroke; stroke: #faf7ef; stroke-width: 4px; }
+
+.quake-method { max-width: 75ch; color: #53616a; font: .8rem/1.6 system-ui, sans-serif; text-align: left; }
+.quake-impact svg { display: block; width: min(100%, 880px); font: 13px system-ui, sans-serif; }
+.quake-impact-point { fill: #527b96; }
+.quake-impact-grid line { stroke: #d5cec1; stroke-opacity: .6; }
+
+/* Hold this chart in view while scrolling through its reveal. */
+.quake-impact {
+  min-height: 240svh;
+  padding: 0;
+  display: block;
+}
+.quake-impact-content {
+  position: sticky;
+  top: 0;
+  min-height: 100svh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+}
+.quake-impact-content h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.quake-impact svg { max-height: 54svh; }
+@media (max-height: 650px) {
+  .quake-impact-content { position: static; }
+  .quake-impact { min-height: auto; }
+  .quake-impact svg { max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quake-impact-content { position: static; }
+  .quake-impact { min-height: auto; }
+}
+
+.quake-page-progress { position: fixed; inset: 0 0 auto; height: 4px; z-index: 1000; background: #e4ded3; pointer-events: none; }
+.quake-page-progress span { display: block; height: 100%; background: #111; transform: scaleX(0); transform-origin: left; }
+.quake-world-panel {
+  padding: 4rem 0 5rem;
+  background: #faf7ef;
+  color: #1d2833;
+  border-top: 1px solid #d9d2c5;
+  box-shadow: 0 0 0 100vmax #faf7ef;
+  clip-path: inset(0 -100vmax);
+}
+.quake-world-panel h2 { font: 600 clamp(2rem, 4vw, 3rem)/1.1 Georgia, serif; margin: .5em 0 1em; }
+.quake-playback button { font: 500 .85rem system-ui, sans-serif; padding: .6rem 1rem; border: 1px solid #8d9da7; border-radius: 2px; color: #243949; background: transparent; cursor: pointer; }
+.quake-playback button:focus-visible { outline: 2px solid #983642; outline-offset: 3px; }
+.quake-time-slider { accent-color: #983642; margin: .75rem 0; }
+
+.quake-world-panel h2 { max-width: 24ch; margin-bottom: 1.25rem; }
+.quake-timelapse canvas { border: 1px solid #d0d6d5; box-sizing: border-box; }
+.quake-map-legends { margin: 1rem 0 .5rem; }
+.quake-map-legends svg { color: #334957; }
+.quake-playback { padding-top: .75rem; border-top: 1px solid #d9d2c5; }
+.quake-playback-date { margin-left: auto !important; font-size: .95rem; font-weight: 500; letter-spacing: .04em; }
