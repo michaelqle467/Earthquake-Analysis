@@ -142,6 +142,26 @@ export function createDashboard({earthquakes, countryYears, borders}) {
     "margin:0 0 24px;padding:4px 22px 18px;background:white;" +
     "border-top:4px solid #172638;box-shadow:0 1px 3px rgba(0,0,0,.08)";
 
+  const taskSection = el("section");
+  taskSection.style.cssText = sectionStyle;
+  el("h3", "Usability test: explore the visualization", taskSection);
+  el(
+    "p",
+    "Try these tasks as you explore. There are no right or wrong answers; please describe what you are looking for and anything that feels confusing.",
+    taskSection
+  );
+  const taskList = el("ol", null, taskSection);
+  taskList.style.cssText = "padding-left:24px;line-height:1.6";
+  [
+    "Choose a year on the map. What can you learn about the earthquakes shown?",
+    "Select an earthquake and inspect its details. What do its appearance and details tell you?",
+    "Select a country and explore its earthquake history and human development over time. What patterns do you notice?",
+    "In the comparison chart, compare reported fatalities for earthquakes between magnitude 6 and 7 across the HDI groups. What is clear or difficult to interpret?",
+    "Change the magnitude range. What changes in the chart, and what stays the same?",
+    "Select an event in the comparison chart and find it on the map. How easy is it to connect the two views?",
+    "What conclusions about fatalities and HDI can you draw? What can’t this visualization tell you?"
+  ].forEach(task => el("li", task, taskList));
+
   // The HDI comparison is the overview, so its section comes first.
   // Its contents are built in section 14.
   const comparison = el("section");
