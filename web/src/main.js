@@ -1,6 +1,7 @@
 // Loads the files built by pipeline/build_dataset.py, then draws the dashboard.
 import * as d3 from "d3";
 import { createHDIComparison } from "./hdi-comparison.js";
+import { createHDIIntro } from "./hdi-intro.js";
 import { createTimelapse } from "./timelapse.js";
 import { createEarthquakeStory } from "./earthquake-story.js";
 
@@ -24,7 +25,7 @@ try {
   panel.className = "quake-world-panel";
   const kicker = document.createElement("p");
   kicker.className = "quake-kicker";
-  kicker.textContent = "07 / The global record";
+  kicker.textContent = "08 / The global record";
   const heading = document.createElement("h2");
   heading.textContent = "A timelapse of earthquakes, 1990–2023";
   panel.append(kicker, heading, timelapse.element);
@@ -36,8 +37,9 @@ try {
   progress.setAttribute("aria-valuemax", "100");
   const fill = document.createElement("span");
   progress.append(fill);
+  const intro = createHDIIntro({ countryYears, earthquakes });
   const comparison = createHDIComparison({ earthquakes, onSelectEvent: event => timelapse.selectEvent(event) });
-  app.replaceChildren(progress, story.element, comparison, panel);
+  app.replaceChildren(progress, story.element, intro, comparison, panel);
   let progressFrame;
   function updateProgress() {
     const distance = document.documentElement.scrollHeight - window.innerHeight;

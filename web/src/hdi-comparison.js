@@ -1,4 +1,5 @@
 import * as d3 from "d3";
+import { hdiGroups, hdiColors } from "./hdi-groups.js";
 
 // Reuses the distributions and magnitude controls from the original dashboard.
 export function createHDIComparison({ earthquakes, onSelectEvent }) {
@@ -16,10 +17,9 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
   }
   const comparison = el("section");
   comparison.className = "quake-hdi-comparison";
-  el("p", "06 / Comparing development levels", comparison).className = "quake-kicker";
-  el("h2", "Human development and reported earthquake fatalities", comparison);
-  el("p", "The Human Development Index (HDI) summarizes health, education and income on a scale from 0 to 1. Higher values indicate higher human development.", comparison);
-  el("p", "Compare earthquakes of similar magnitude across event-year HDI groups. This view always covers 1990–2023 and is independent of map playback. Click an event to locate it on the map and inspect its location.", comparison);
+  el("p", "07 / Comparing development levels", comparison).className = "quake-kicker";
+  el("h2", "How do earthquake deaths vary by HDI?", comparison);
+  el("p", "Compare reported deaths for earthquakes of similar magnitude. Each earthquake is grouped using its country’s HDI in the year it occurred. Select an event to locate it on the map below.", comparison);
 
   const filterRow = el("div", null, comparison);
   filterRow.style.cssText = "display:flex;gap:16px;flex-wrap:wrap;align-items:center";
@@ -71,11 +71,6 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
   el("p", "The combined dataset covers 1990–2023. USGS and NCEI events are matched within five minutes and 100 km, and socioeconomic indicators are joined by country and year. Fatality reporting is incomplete and may favor events with notable impacts. Medians summarize events with recorded death counts. Group comparisons also depend on population exposure, depth, building quality and preparedness. Damage values and GDP are expressed in current dollars.", sources);
 
   // Groups come from the hdi_group column in earthquakes_master.csv
-  const hdiGroups = ["Low", "Medium", "High", "Very High"];
-  const hdiColors = new Map([
-    ["Low", "#7b3294"], ["Medium", "#c2a5cf"],
-    ["High", "#80cdc1"], ["Very High", "#008837"]
-  ]);
   el("p", "HDI groups: Low < 0.550; Medium 0.550–<0.700; High 0.700–<0.800; Very High ≥ 0.800.", comparison).style.cssText = "font-size:12px;color:#555";
 
   // Use an ordinal key so repeated source IDs do not merge events.
