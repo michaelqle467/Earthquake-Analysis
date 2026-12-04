@@ -32,7 +32,7 @@ export function createHDIIntro({ countryYears, earthquakes }) {
 
   add(section, "p", "06 / Understanding development", "quake-kicker");
   add(section, "h2", "What is HDI?").id = "quake-hdi-intro-title";
-  add(section, "p", "The Human Development Index (HDI) summarizes health, education and income on a scale from 0 to 1.", "quake-caption quake-hdi-definition");
+  add(section, "p", "The Human Development Index (HDI) summarizes health, education and income on a scale from 0 to 1. Higher values indicate higher human development.", "quake-caption quake-hdi-definition");
 
   const countrySnapshot = selectHDISnapshot(countryYears);
   const snapshot = countrySnapshot ?? selectHDISnapshot(earthquakes);
