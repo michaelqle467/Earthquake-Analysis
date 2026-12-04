@@ -136,3 +136,19 @@
 .quake-map-legends svg { color: #334957; }
 .quake-playback { padding-top: .75rem; border-top: 1px solid #d9d2c5; }
 .quake-playback-date { margin-left: auto !important; font-size: .95rem; font-weight: 500; letter-spacing: .04em; }
+
+.quake-hdi-comparison {
+  background: #faf7ef;
+  box-shadow: 0 0 0 100vmax #faf7ef;
+  clip-path: inset(0 -100vmax);
+  color: #1d2833;
+  padding: clamp(1.5rem, 5vw, 3rem) 1rem;
+  border-top: 1px solid #d9d2c5;
+  line-height: 1.5;
+}
+.quake-hdi-comparison h2 { font-family: Georgia, serif; font-size: clamp(1.6rem, 4vw, 2.75rem); }
+.quake-hdi-comparison svg { min-width: 600px; }
+.quake-hdi-comparison table { min-width: 600px; }
+.quake-hdi-comparison svg text { font-size: 14px; }
+.quake-hdi-comparison > div { max-width: 100%; }
+.quake-hdi-comparison input { font: inherit; }
