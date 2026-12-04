@@ -33,12 +33,6 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     return "Real growth: 0.0%";
   }
 
-  function growthColor(value) {
-    return value == null || value === 0
-      ? "#cbd5e1"
-      : value > 0 ? "#4ade80" : "#f87171";
-  }
-
   function compactGDP(gdp, growth) {
     const label = showGDP(gdp);
     if (growth == null) return label;
@@ -316,24 +310,33 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
 
   const times = points.map(d => d.timestamp);
 
-  const magnitudes = points
-    .map(d => d.mag)
-    .filter(d => d != null);
+  const markerRadius = 2.1;
+  const magnitudeBands = [
+    { upper: 5, symbol: d3.symbolSquare, label: "Below 5" },
+    { upper: 7, symbol: d3.symbolCircle, label: "5 to below 7" },
+    { upper: Infinity, symbol: d3.symbolTriangle, label: "7 and up" }
+  ].map(band => ({
+    ...band,
+    markerPath: new Path2D(d3.symbol().type(band.symbol).size(Math.PI * markerRadius ** 2)())
+  }));
 
-  const magMin = Math.min(5, d3.min(magnitudes) ?? 5);
-  const magMax = Math.max(magMin + 0.1, d3.max(magnitudes) ?? 9);
-
-  const magnitudeColor = d3.scaleSequential(d3.interpolateRgbBasis(["#d9c1b4", "#be7970", "#983642", "#652631"]))
-    .domain([magMin, magMax])
-    .clamp(true);
-
-  const deathColor = d3.scaleSequentialSymlog(d3.interpolateRgbBasis(["#e4e9eb", "#b6ccd7", "#6e98ae", "#315e79"]))
+  const maxEventDeaths = Math.max(1, d3.max(points, d => d.deaths) ?? 1);
+  const eventDeathColor = d3.scaleSequentialLog(
+    d3.interpolateRgbBasis(["#ffb44e", "#ff7935", "#f83536", "#d61a69"])
+  ).domain([1, maxEventDeaths]).clamp(true);
+  const unknownDeathsColor = "#758fa9";
+  const zeroDeathsColor = "#fff6de";
+  const deathColor = d3.scaleSequentialSymlog(d3.interpolatePurples)
     .constant(10)
     .domain([0, maximumAnnualDeaths])
     .clamp(true);
 
   for (const p of points) {
-    p.color = p.mag == null ? "#aeb6c2" : magnitudeColor(p.mag);
+    const magnitude = Number.isFinite(p.mag) ? p.mag : -Infinity;
+    p.markerPath = magnitudeBands.find(band => magnitude < band.upper).markerPath;
+    p.color = !Number.isFinite(p.deaths) || p.deaths < 0
+      ? unknownDeathsColor
+      : p.deaths === 0 ? zeroDeathsColor : eventDeathColor(p.deaths);
   }
 
   const tree = d3.quadtree()
@@ -350,7 +353,8 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     return {
       feature,
       iso3,
-      name: countryNames.get(iso3),
+      name: countryNames.get(iso3) || feature.properties.name ||
+        feature.properties.ADMIN || feature.properties.NAME,
       path: new Path2D(projectedPath(feature) || ""),
       labelX,
       labelY,
@@ -361,21 +365,24 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
   // ==================================================
   // 7. LEGENDS
   // ==================================================
-  const legend = d3.create("svg")
-    .attr("viewBox", [0, 0, W, 65])
-    .style("width", "100%")
-    .style("display", "block");
-
-  function gradientLegend(x, title, color, scale, ticks, format) {
-    const g = legend.append("g")
-      .attr("transform", `translate(${x},0)`);
-
+  function legendPanel(title, height) {
+    const svg = d3.create("svg")
+      .attr("viewBox", [0, 0, 312, height])
+      .attr("role", "img")
+      .attr("aria-label", title)
+      .style("width", "100%")
+      .style("display", "block");
+    const g = svg.append("g").attr("transform", "translate(16,0)");
     g.append("text")
       .attr("y", 14)
       .attr("font-size", 12)
       .attr("font-weight", 600)
       .text(title);
+    legendHolder.append(svg.node());
+    return g;
+  }
 
+  function gradientLegend(g, color, scale, ticks, format) {
     for (let i = 0; i < 280; i++) {
       g.append("rect")
         .attr("x", i)
@@ -399,30 +406,50 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       .call(g => g.select(".domain").remove());
   }
 
-  gradientLegend(
-    12,
-    "Earthquake magnitude",
-    magnitudeColor,
-    d3.scaleLinear().domain([magMin, magMax]).range([0, 280]),
-    null,
-    d3.format(".1f")
-  );
+  legendHolder.className = "quake-map-legends";
+  legendHolder.style.cssText =
+    "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%, 240px),1fr));gap:.5rem";
+
+  const magnitudeLegend = legendPanel("Marker shape · magnitude", 60);
+  for (const [index, band] of magnitudeBands.entries()) {
+    const x = 36 + index * 91;
+    magnitudeLegend.append("path")
+      .attr("d", d3.symbol().type(band.symbol).size(65)())
+      .attr("transform", `translate(${x},32)`)
+      .attr("fill", "#426c85");
+    magnitudeLegend.append("text")
+      .attr("x", x).attr("y", 53).attr("text-anchor", "middle")
+      .attr("font-size", 10).text(band.label);
+  }
+
+  const eventLegend = legendPanel("Dot and pulse color · deaths per event", 80);
+  if (maxEventDeaths > 1) {
+    gradientLegend(
+      eventLegend,
+      eventDeathColor,
+      d3.scaleLog().domain([1, maxEventDeaths]).range([0, 280]),
+      [1, 10, 100, 1000, 10000, 100000].filter(d => d <= maxEventDeaths),
+      d3.format("~s")
+    );
+  }
+  for (const [x, color, label] of [
+    [4, unknownDeathsColor, "Unknown"],
+    [104, zeroDeathsColor, "0 reported"]
+  ]) {
+    eventLegend.append("circle")
+      .attr("cx", x).attr("cy", 66).attr("r", 4)
+      .attr("fill", color).attr("stroke", "#526579");
+    eventLegend.append("text")
+      .attr("x", x + 9).attr("y", 70).attr("font-size", 10).text(label);
+  }
 
   gradientLegend(
-    410,
-    "Reported deaths · country, year to date",
+    legendPanel("Country shading · deaths this year to date", 60),
     deathColor,
-    d3.scaleSymlog()
-      .constant(10)
-      .domain([0, maximumAnnualDeaths])
-      .range([0, 280]),
-    [0, 10, 100, 1000, 10000, 100000, 1000000]
-      .filter(d => d <= maximumAnnualDeaths),
+    d3.scaleSymlog().constant(10).domain([0, maximumAnnualDeaths]).range([0, 280]),
+    [0, 10, 100, 1000, 10000, 100000, 1000000].filter(d => d <= maximumAnnualDeaths),
     d3.format("~s")
   );
-
-  legendHolder.className = "quake-map-legends";
-  legendHolder.append(legend.node());
 
   // ==================================================
   // 8. ANIMATION STATE AND STATUS
@@ -478,7 +505,7 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    ctx.fillStyle = "#e8edef";
+    ctx.fillStyle = "#162434";
     ctx.fillRect(0, 0, W, H);
 
     ctx.save();
@@ -489,15 +516,15 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       const impact = currentImpact(c.iso3);
 
       ctx.fillStyle = !impact.events
-        ? "#c5cfd2"
+        ? "#3f4e63"
         : !impact.reported
-          ? "#aaa9a3"
+          ? "#868d98"
           : deathColor(impact.deaths);
 
       ctx.fill(c.path);
 
       ctx.strokeStyle =
-        c.iso3 === selectedISO3 ? "#fff" : "#f6f3ec";
+        c.iso3 === selectedISO3 ? "#fff" : "#627187";
 
       ctx.lineWidth =
         (c.iso3 === selectedISO3 ? 1.8 : 0.5) / transform.k;
@@ -508,23 +535,24 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     ctx.restore();
 
     const count = visibleCount();
-    ctx.globalAlpha = 0.85;
 
+    const markerMargin = 2 * markerRadius;
     for (let i = 0; i < count; i++) {
       const p = points[i];
       const [x, y] = transform.apply([p.x, p.y]);
 
       if (
-        x < -5 || x > W + 5 ||
-        y < -5 || y > H + 5
+        x < -markerMargin || x > W + markerMargin ||
+        y < -markerMargin || y > H + markerMargin
       ) continue;
 
-      ctx.beginPath();
-      ctx.arc(x, y, 2, 0, Math.PI * 2);
       ctx.fillStyle = p.color;
-      ctx.fill();
+      ctx.globalAlpha = p.color === unknownDeathsColor ? 0.62 : 0.95;
+      ctx.setTransform(ratio, 0, 0, ratio, x * ratio, y * ratio);
+      ctx.fill(p.markerPath);
     }
 
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.globalAlpha = 1;
 
     const now = performance.now();
@@ -539,8 +567,8 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       ]);
 
       ctx.beginPath();
-      ctx.arc(x, y, 3 + 12 * age, 0, Math.PI * 2);
-      ctx.strokeStyle = "#bd4250";
+      ctx.arc(x, y, markerRadius + 9 * age, 0, Math.PI * 2);
+      ctx.strokeStyle = pulse.point.color;
       ctx.globalAlpha = 1 - age;
       ctx.lineWidth = 1.4;
       ctx.stroke();
@@ -555,20 +583,20 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       ]);
 
       ctx.beginPath();
-      ctx.arc(x, y, 6, 0, Math.PI * 2);
+      ctx.arc(x, y, markerRadius + 3, 0, Math.PI * 2);
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
-
+    drawLabels();
   }
 
   // ==================================================
-  // 10. COMPACT TWO-LINE MAP LABELS
+  // 10. COUNTRY LABELS
   // ==================================================
   function drawLabels() {
-    const year = new Date(currentTime).getUTCFullYear();
+    if (transform.k < 1.8) return;
 
     const fontSize = Math.min(
       12,
@@ -576,13 +604,9 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     );
 
     const candidates = mapCountries
-      .filter(c =>
-        c.iso3 === selectedISO3 ||
-        (
-          transform.k >= 1.8 &&
-          (transform.k >= 4 || c.area > 0.005)
-        )
-      )
+      .filter(c => c.name && (
+        c.iso3 === selectedISO3 || transform.k >= 4 || c.area > 0.005
+      ))
       .sort((a, b) =>
         Number(b.iso3 === selectedISO3) -
         Number(a.iso3 === selectedISO3) ||
@@ -596,11 +620,10 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     ctx.lineJoin = "round";
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = "#172638";
+    ctx.fillStyle = "#fff";
+    ctx.font = `600 ${fontSize}px system-ui`;
 
     for (const c of candidates) {
-      const gdp = getGDP(c.iso3, year);
-      if (gdp == null) continue;
-
       const [x, y] = transform.apply([
         c.labelX,
         c.labelY
@@ -613,24 +636,15 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
         y < 0 || y > H
       ) continue;
 
-      const growth = getGrowth(c.iso3, year);
-      const gdpText = compactGDP(gdp, growth);
-
-      ctx.font = `600 ${fontSize}px system-ui`;
-      const nameWidth = ctx.measureText(c.name).width;
-
-      ctx.font = `${fontSize - 0.5}px system-ui`;
-      const gdpWidth = ctx.measureText(gdpText).width;
-
-      const halfWidth =
-        Math.max(nameWidth, gdpWidth) / 2 + 7;
-
+      const halfWidth = ctx.measureText(c.name).width / 2 + 5;
+      const halfHeight = fontSize / 2 + 3;
       const box = {
         left: x - halfWidth,
         right: x + halfWidth,
-        top: y - 17,
-        bottom: y + 17
+        top: y - halfHeight,
+        bottom: y + halfHeight
       };
+      if (box.left < 0 || box.right > W || box.top < 0 || box.bottom > H) continue;
 
       const overlaps = occupied.some(b =>
         box.left < b.right &&
@@ -643,15 +657,8 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
 
       occupied.push(box);
 
-      ctx.font = `600 ${fontSize}px system-ui`;
-      ctx.fillStyle = "#fff";
-      ctx.strokeText(c.name, x, y - 6);
-      ctx.fillText(c.name, x, y - 6);
-
-      ctx.font = `${fontSize - 0.5}px system-ui`;
-      ctx.fillStyle = growthColor(growth);
-      ctx.strokeText(gdpText, x, y + 7);
-      ctx.fillText(gdpText, x, y + 7);
+      ctx.strokeText(c.name, x, y);
+      ctx.fillText(c.name, x, y);
     }
   }
 
@@ -1096,7 +1103,7 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
 
 
   const mapInstructions = el("p", "Scroll over the map to zoom. Drag to pan. Pause playback and hover for details. Select an earthquake or country to explore its history.");
-  const coverage = el("p", "Dots accumulate from 1990 through the selected date. Country shading shows reported deaths for the displayed year up to that date and resets each January. Gray countries have earthquake records with unknown death counts; pale countries have no records yet that year.");
+  const coverage = el("p", "Dots accumulate through the selected date. Country shading resets each January. Gray countries have unknown deaths, and slate countries have no events yet that year.");
   mapInstructions.style.fontSize = coverage.style.fontSize = "14px";
   historyPanel.className = "quake-country-history";
 

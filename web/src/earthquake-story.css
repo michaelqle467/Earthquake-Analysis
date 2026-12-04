@@ -128,7 +128,7 @@
 .quake-world-panel h2 { font: 600 clamp(2rem, 4vw, 3rem)/1.1 Georgia, serif; margin: .5em 0 1em; }
 .quake-playback button { font: 500 .85rem system-ui, sans-serif; padding: .6rem 1rem; border: 1px solid #8d9da7; border-radius: 2px; color: #243949; background: transparent; cursor: pointer; }
 .quake-playback button:focus-visible { outline: 2px solid #983642; outline-offset: 3px; }
-.quake-time-slider { accent-color: #983642; margin: .75rem 0; }
+.quake-time-slider { accent-color: #3f4e63; margin: .75rem 0; }
 
 .quake-world-panel h2 { max-width: 24ch; margin-bottom: 1.25rem; }
 .quake-timelapse canvas { border: 1px solid #d0d6d5; box-sizing: border-box; }
