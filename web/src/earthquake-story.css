@@ -1,3 +1,14 @@
+#app {
+  --quake-gutter: clamp(1rem, 3vw, 2rem);
+  --quake-section-space: clamp(2rem, 5vw, 4rem);
+  --quake-label-gap: .55rem;
+  --quake-rule: #d9d2c5;
+  --quake-control-border: #8d9da7;
+  --quake-control-active: #e3ebf0;
+  --quake-control-focus: #426c85;
+  --quake-control-radius: 3px;
+}
+
 .quake-story {
   --quake-ink: #1d2833;
   --quake-paper: #faf7ef;
@@ -13,32 +24,34 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
-  padding: clamp(2rem, 7vw, 5rem) 1.25rem;
-  text-align: center;
+  align-items: flex-start;
+  padding: var(--quake-section-space) var(--quake-gutter);
+  text-align: left;
 }
 
-.quake-scene + .quake-scene { border-top: 1px solid #d9d2c5; }
+.quake-scene + .quake-scene { border-top: 1px solid var(--quake-rule); }
 .quake-title { min-height: 100svh; }
-.quake-title, .quake-stat {
-  align-items: flex-start;
-  text-align: left;
-  padding-inline: clamp(1.5rem, 7vw, 5rem);
-}
 .quake-title h1 {
   position: relative;
   font-size: clamp(2.15rem, 5.4vw, 4.65rem);
   font-weight: 600;
   max-width: 22ch;
   line-height: 1.08;
-  margin: .55em 0 .85em;
+  margin: 0 0 .85em;
 }
 .quake-magnitude {
   margin: 0 0 1.15rem;
   color: #983642;
   font: 650 1rem/1.4 system-ui, sans-serif;
 }
-.quake-story h2 { font-size: clamp(1.6rem, 4vw, 2.75rem); line-height: 1.14; max-width: 26ch; margin: .25em 0 .6em; }
+.quake-story h2, .quake-world-panel h2, .quake-hdi-comparison h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(1.6rem, 4vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.14;
+  max-width: 32ch;
+  margin: 0 0 .85rem;
+}
 .quake-title a { color: inherit; text-underline-offset: .25em; }
 .quake-kicker, .quake-caption { font: 500 .9rem/1.5 system-ui, sans-serif; }
 .quake-kicker { text-transform: uppercase; letter-spacing: .13em; }
@@ -47,7 +60,10 @@
   min-height: 62svh;
   padding-block: clamp(2rem, 5vw, 3.75rem);
 }
-.quake-stat .quake-kicker { margin: 0 0 .55rem; }
+.quake-scene > .quake-kicker,
+.quake-impact-content > .quake-kicker,
+.quake-world-panel > .quake-kicker,
+.quake-hdi-comparison > .quake-kicker { margin: 0 0 var(--quake-label-gap); }
 .quake-story .quake-stat h2 { line-height: 1.1; margin: 0; }
 .quake-stat .quake-number { line-height: 1.05; margin: .2em 0 .12em; }
 .quake-stat .quake-caption { margin: 0; }
@@ -107,9 +123,9 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 1.25rem;
+  padding: 1.25rem var(--quake-gutter);
 }
 .quake-impact-content h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); }
 .quake-impact svg { max-height: 54svh; }
@@ -126,23 +142,40 @@
 .quake-page-progress { position: fixed; inset: 0 0 auto; height: 4px; z-index: 1000; background: #e4ded3; pointer-events: none; }
 .quake-page-progress span { display: block; height: 100%; background: #111; transform: scaleX(0); transform-origin: left; }
 .quake-world-panel {
-  padding: 4rem 0 1.5rem;
+  padding: var(--quake-section-space) var(--quake-gutter) 1.5rem;
   background: #faf7ef;
   color: #1d2833;
-  border-top: 1px solid #d9d2c5;
+  border-top: 1px solid var(--quake-rule);
   box-shadow: 0 0 0 100vmax #faf7ef;
   clip-path: inset(0 -100vmax);
 }
-.quake-world-panel h2 { font: 600 clamp(2rem, 4vw, 3rem)/1.1 Georgia, serif; margin: .5em 0 1em; }
-.quake-playback button { font: 500 .85rem system-ui, sans-serif; padding: .6rem 1rem; border: 1px solid #8d9da7; border-radius: 2px; color: #243949; background: transparent; cursor: pointer; }
-.quake-playback button:focus-visible { outline: 2px solid #983642; outline-offset: 3px; }
+.quake-playback button, .quake-hdi-choice, .quake-interactive-legend button {
+  font: 500 .85rem/1.5 system-ui, sans-serif;
+  border: 1px solid var(--quake-control-border);
+  border-radius: var(--quake-control-radius);
+  color: #243949;
+  background: transparent;
+  cursor: pointer;
+}
+.quake-playback button { padding: .4rem .75rem; }
+.quake-playback button:not(:disabled):hover,
+.quake-hdi-choice:hover,
+.quake-hdi-choice[aria-expanded="true"],
+.quake-interactive-legend button[aria-pressed="true"] {
+  background: var(--quake-control-active);
+}
+.quake-playback button:focus-visible,
+.quake-hdi-choice:focus-visible,
+.quake-interactive-legend button:focus-visible {
+  outline: 2px solid var(--quake-control-focus);
+  outline-offset: 3px;
+}
 .quake-time-slider { accent-color: #3f4e63; margin: .75rem 0; }
 
-.quake-world-panel h2 { max-width: 24ch; margin-bottom: 1.25rem; }
 .quake-timelapse canvas { border: 1px solid #d0d6d5; box-sizing: border-box; }
 .quake-map-legends { margin: 1rem 0 .5rem; }
 .quake-map-legends svg { color: #334957; }
-.quake-playback { padding-top: .75rem; border-top: 1px solid #d9d2c5; }
+.quake-playback { padding-top: .75rem; border-top: 1px solid var(--quake-rule); }
 .quake-playback-date { margin-left: auto !important; font-size: .95rem; font-weight: 500; letter-spacing: .04em; }
 
 .quake-hdi-comparison {
@@ -150,11 +183,11 @@
   box-shadow: 0 0 0 100vmax #faf7ef;
   clip-path: inset(0 -100vmax);
   color: #1d2833;
-  padding: clamp(1.5rem, 5vw, 3rem) 1rem;
-  border-top: 1px solid #d9d2c5;
+  padding: var(--quake-section-space) var(--quake-gutter);
+  border-top: 1px solid var(--quake-rule);
   line-height: 1.5;
 }
-.quake-hdi-comparison h2 { font-family: Georgia, serif; font-size: clamp(1.6rem, 4vw, 2.75rem); }
+.quake-hdi-comparison > h2 + p { max-width: 66ch; margin: 0 0 1rem; }
 .quake-hdi-comparison svg { min-width: 600px; }
 .quake-hdi-comparison table { min-width: 600px; }
 .quake-hdi-comparison svg text { font-size: 14px; }
@@ -162,10 +195,11 @@
 .quake-hdi-comparison input { font: inherit; }
 
 .quake-hdi-intro {
-  border-top: 1px solid #d9d2c5;
+  border-top: 1px solid var(--quake-rule);
 }
 .quake-world-panel + .quake-hdi-intro { min-height: auto; }
 .quake-hdi-intro > .quake-hdi-definition {
+  margin: 0;
   max-width: 60ch;
   text-wrap: pretty;
 }
@@ -186,20 +220,12 @@
   gap: .25rem;
   padding: .75rem 1.65rem .75rem .75rem;
   text-align: left;
-  font: 500 .85rem/1.5 system-ui, sans-serif;
-  color: inherit;
-  background: transparent;
-  border: 1px solid #8d9da7;
   border-top: .25rem solid var(--hdi-color);
-  border-radius: 2px;
-  cursor: pointer;
 }
-.quake-hdi-choice:hover, .quake-hdi-choice[aria-expanded="true"] { background: #e3ebf0; }
-.quake-hdi-choice:focus-visible { outline: 2px solid #983642; outline-offset: 3px; }
 .quake-hdi-bars {
   --country-width: min(42%, 14rem);
   text-align: left;
-  border-top: 1px solid #d9d2c5;
+  border-top: 1px solid var(--quake-rule);
   padding-top: 1rem;
   --score-width: 3.4rem;
   --bar-gap: .5rem;
@@ -294,15 +320,7 @@
   gap: .25rem;
   min-height: 1.75rem;
 }
-.quake-interactive-legend button {
-  padding: .2rem .4rem;
-  font: inherit;
-  color: inherit;
-  border: 1px solid #b7c3cc;
-  border-radius: 3px;
-  background: #e3ebf0;
-  cursor: pointer;
-}
+.quake-interactive-legend button { padding: .2rem .4rem; }
 .quake-interactive-legend button[aria-pressed="false"] {
   border-style: dashed;
   color: #53616a;
@@ -311,7 +329,6 @@
 }
 .quake-interactive-legend button[aria-pressed="false"] svg { opacity: .45; }
 .quake-interactive-legend button:hover { border-color: #426c85; }
-.quake-interactive-legend button:focus-visible { outline: 2px solid #426c85; outline-offset: 2px; }
 .quake-magnitude-options, .quake-death-options { row-gap: .25rem; }
 
 .quake-timelapse-instructions {
@@ -353,7 +370,7 @@
 .quake-selection-details {
   margin-top: 1rem;
   padding: 1rem 0 .25rem;
-  border-top: 1px solid #d9d2c5;
+  border-top: 1px solid var(--quake-rule);
 }
 .quake-selection-details h3 {
   margin: .2rem 0;
@@ -368,7 +385,7 @@
   gap: .85rem 1.25rem;
   margin: 1rem 0 0;
   padding-top: .75rem;
-  border-top: 1px solid #d9d2c5;
+  border-top: 1px solid var(--quake-rule);
 }
 .quake-event-details dt { color: #53616a; font-size: .78rem; }
 .quake-event-details dd {
@@ -386,10 +403,10 @@
 
 .quake-about {
   min-height: auto;
-  border-top: 1px solid #d9d2c5;
+  border-top: 1px solid var(--quake-rule);
   text-align: left;
 }
-.quake-about-content { width: min(100%, 900px); }
+.quake-about-content { width: 100%; }
 .quake-about-overview { max-width: 70ch; }
 .quake-about-overview > p { margin: 0 0 1rem; }
 .quake-about-overview strong { display: block; margin-bottom: .15rem; }
@@ -410,7 +427,7 @@
   gap: 1.5rem 3rem;
   margin-top: 1.65rem;
   padding-top: 1.15rem;
-  border-top: 1px solid #d9d2c5;
+  border-top: 1px solid var(--quake-rule);
 }
 .quake-about-credits h3 { margin: 0 0 .55rem; font: 600 1.15rem/1.25 Georgia, serif; }
 .quake-about-credits p { margin: 0 0 1.25rem; }
@@ -482,7 +499,7 @@
   padding: .5rem 0;
   background: transparent;
   border: 0;
-  border-top: 1px solid #d9d2c5;
+  border-top: 1px solid var(--quake-rule);
 }
 
 .quake-hdi-table th, .quake-hdi-table td {
