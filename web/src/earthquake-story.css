@@ -257,3 +257,79 @@
   .quake-hdi-choice:hover .quake-hdi-count:not([hidden]) { visibility: visible; }
 }
 .quake-hdi-choice:focus-visible .quake-hdi-count:not([hidden]) { visibility: visible; }
+
+.quake-timelapse { container-type: inline-size; }
+.quake-interactive-legend {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .55rem 1.5rem;
+  padding-bottom: .85rem;
+  border-bottom: 1px solid #d9d2c5;
+  font-size: .8rem;
+}
+@container (min-width: 32rem) {
+  .quake-interactive-legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 48rem) {
+  .quake-interactive-legend { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.quake-filter-cue {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #53616a;
+}
+.quake-interactive-legend h3 { margin: 0 0 .3rem; font-size: .85rem; font-weight: 650; }
+.quake-magnitude-options { display: flex; flex-wrap: wrap; gap: 0 .35rem; }
+.quake-death-options { display: flex; flex-wrap: wrap; gap: 0 .8rem; }
+.quake-interactive-legend button, .quake-death-options > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  min-height: 1.75rem;
+}
+.quake-interactive-legend button {
+  padding: .2rem .4rem;
+  font: inherit;
+  color: inherit;
+  border: 1px solid #b7c3cc;
+  border-radius: 3px;
+  background: #e3ebf0;
+  cursor: pointer;
+}
+.quake-interactive-legend button[aria-pressed="false"] {
+  border-style: dashed;
+  color: #53616a;
+  border-color: #c8c1b6;
+  background: transparent;
+}
+.quake-interactive-legend button[aria-pressed="false"] svg { opacity: .45; }
+.quake-interactive-legend button:hover { border-color: #426c85; }
+.quake-interactive-legend button:focus-visible { outline: 2px solid #426c85; outline-offset: 2px; }
+.quake-magnitude-options, .quake-death-options { row-gap: .25rem; }
+
+.quake-timelapse-instructions {
+  margin: 0 0 1rem;
+  color: #53616a;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.quake-timelapse-timeline { margin-bottom: .9rem; }
+.quake-timelapse-timeline .quake-playback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  padding: 0;
+  border: 0;
+}
+.quake-timelapse-timeline .quake-time-slider {
+  display: block;
+  margin: .55rem 0 .3rem;
+}
+.quake-timelapse-status {
+  margin: 0;
+  color: #53616a;
+  font-size: .75rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
