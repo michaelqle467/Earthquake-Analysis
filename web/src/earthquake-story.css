@@ -419,3 +419,75 @@
 .quake-about-sources li + li { margin-top: .65rem; }
 .quake-about-sources a { color: inherit; text-underline-offset: .18em; }
 .quake-about-source-note { display: block; color: #53616a; }
+
+.quake-hdi-magnitude {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 38rem;
+  margin: 1rem 0;
+  padding: .45rem 0 .75rem;
+  border: 0;
+  border-bottom: 1px solid #d9d2c5;
+}
+.quake-hdi-magnitude legend { padding: 0; font-weight: 650; }
+.quake-hdi-range-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: .6rem 1.5rem;
+}
+.quake-hdi-range-label {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+.quake-hdi-range-controls input { display: block; width: 100%; margin: .3rem 0 0; accent-color: #3f4e63; }
+
+.quake-hdi-plot-zoom {
+  margin: .75rem 0;
+  padding: 0;
+  border: 0;
+}
+.quake-hdi-plot-zoom button + button { margin-inline-start: .35rem; }
+.quake-hdi-plot-zoom button:disabled { opacity: .5; cursor: default; }
+
+.quake-hdi-y-axis .tick line { stroke: #d9d2c5; }
+.quake-hdi-table tbody tr:nth-child(odd) { background: #f3efe6; }
+.quake-hdi-chooser {
+  position: absolute;
+  z-index: 2;
+  inset: .65rem .65rem auto auto;
+  box-sizing: border-box;
+  width: min(21rem, calc(100% - 1.3rem));
+  padding: .75rem;
+  border: 1px solid #b7c3cc;
+  border-radius: 3px;
+  background: #faf7ef;
+  box-shadow: 0 3px 12px #1d28331f;
+  font: .85rem/1.4 system-ui, sans-serif;
+}
+.quake-hdi-chooser-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.quake-hdi-chooser ul {
+  max-height: 12rem;
+  overflow: auto;
+  list-style: none;
+  margin: .45rem 0 0;
+  padding: 0;
+}
+.quake-hdi-chooser button { font: inherit; color: inherit; cursor: pointer; }
+.quake-hdi-chooser li button {
+  width: 100%;
+  text-align: left;
+  padding: .5rem 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid #d9d2c5;
+}
+
+.quake-hdi-table th, .quake-hdi-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.quake-hdi-table th:first-child, .quake-hdi-table td:first-child { text-align: left; }
+.quake-hdi-sample-note { display: block; color: #53616a; font-size: .8em; }
