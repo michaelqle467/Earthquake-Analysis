@@ -26,11 +26,6 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     return story.append("section").attr("class", "quake-scene " + name);
   }
 
-  const title = scene("quake-title");
-  title.append("p").attr("class", "quake-kicker").text("1990–2023");
-  title.append("h1").text("The Impact of Earthquake Inequality");
-  title.append("a").attr("href", "#quake-damage").text("Scroll to begin ↓");
-
   function statistic(id, kicker, heading, event, value, format) {
     const section = scene("quake-stat").attr("id", id);
     section.append("p").attr("class", "quake-kicker").text(kicker);

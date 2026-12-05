@@ -43,6 +43,14 @@
 .quake-kicker, .quake-caption { font: 500 .9rem/1.5 system-ui, sans-serif; }
 .quake-kicker { text-transform: uppercase; letter-spacing: .13em; }
 .quake-number { color: #983642; font-size: clamp(1.7rem, 7.6vw, 5.6rem); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.045em; margin: .1em 0 .25em; }
+.quake-stat {
+  min-height: 62svh;
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+}
+.quake-stat .quake-kicker { margin: 0 0 .55rem; }
+.quake-story .quake-stat h2 { line-height: 1.1; margin: 0; }
+.quake-stat .quake-number { line-height: 1.05; margin: .2em 0 .12em; }
+.quake-stat .quake-caption { margin: 0; }
 .quake-epicenter svg { display: block; width: min(100%, 800px); background: #e3ebf0; border: 1px solid #c2d0da; }
 .quake-epicenter path { fill: #becdd7; stroke: #f5f6f6; stroke-width: 1; }
 .quake-epicenter .quake-country-focus { fill: #7595aa; }
@@ -368,3 +376,10 @@
   font: 600 clamp(1.2rem, 3vw, 1.7rem)/1.15 Georgia, serif;
   font-variant-numeric: tabular-nums;
 }
+
+.quake-load-status {
+  color: #53616a;
+  font: .85rem/1.5 system-ui, sans-serif;
+  margin: 1rem 1.25rem;
+}
+.quake-world-panel .quake-load-status { margin-inline: 0; }

@@ -506,53 +506,73 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     ctx.stroke(path);
   }
 
-  function drawMap() {
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+  const baseMap = document.createElement("canvas");
+  baseMap.width = canvas.width;
+  baseMap.height = canvas.height;
+  const baseCtx = baseMap.getContext("2d");
+  let baseTransform;
+  let baseCountryColors = [];
 
-    ctx.fillStyle = "#162434";
-    ctx.fillRect(0, 0, W, H);
+  function refreshBaseMap() {
+    const colors = mapCountries.map(country => {
+      const impact = currentImpact(country.iso3);
+      if (!impact.events) return "#3f4e63";
+      if (!impact.reported) return "#868d98";
+      return deathColor(impact.deaths);
+    });
+    if (baseTransform === transform &&
+        colors.every((color, index) => color === baseCountryColors[index])) return;
 
-    ctx.save();
-    ctx.translate(transform.x, transform.y);
-    ctx.scale(transform.k, transform.k);
+    baseTransform = transform;
+    baseCountryColors = colors;
+    baseCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    baseCtx.fillStyle = "#162434";
+    baseCtx.fillRect(0, 0, W, H);
 
-    for (const c of mapCountries) {
-      const impact = currentImpact(c.iso3);
-
-      ctx.fillStyle = !impact.events
-        ? "#3f4e63"
-        : !impact.reported
-          ? "#868d98"
-          : deathColor(impact.deaths);
-
-      ctx.fill(c.path);
-
-      ctx.strokeStyle = "#627187";
-      ctx.lineWidth = 0.5 / transform.k;
-      ctx.stroke(c.path);
-    }
+    baseCtx.translate(transform.x, transform.y);
+    baseCtx.scale(transform.k, transform.k);
+    baseCtx.strokeStyle = "#627187";
+    baseCtx.lineWidth = 0.5 / transform.k;
+    mapCountries.forEach((country, index) => {
+      baseCtx.fillStyle = colors[index];
+      baseCtx.fill(country.path);
+      baseCtx.stroke(country.path);
+    });
 
     if (transform.k >= 2.5) {
-      ctx.strokeStyle = "#a8b7c8";
-      ctx.lineWidth = 0.65 / transform.k;
-      ctx.stroke(stateBorderPath);
+      baseCtx.strokeStyle = "#a8b7c8";
+      baseCtx.lineWidth = 0.65 / transform.k;
+      baseCtx.stroke(stateBorderPath);
     }
+  }
+
+  function drawMap() {
+    refreshBaseMap();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(baseMap, 0, 0);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 
     const selectedCountry = selectedISO3 && mapCountries.find(c => c.iso3 === selectedISO3);
-    if (selectedCountry) strokeSelection(selectedCountry.path, transform.k);
-
-    ctx.restore();
+    if (selectedCountry) {
+      ctx.save();
+      ctx.translate(transform.x, transform.y);
+      ctx.scale(transform.k, transform.k);
+      strokeSelection(selectedCountry.path, transform.k);
+      ctx.restore();
+    }
 
     const count = visibleCount();
 
     const zoomFactor = markerZoom();
     const markerScale = ratio * zoomFactor;
     const markerMargin = 2 * markerRadius * zoomFactor;
+    const enabledBands = bandToggles.map(filterEnabled);
+    const includeUnknown = filterEnabled(unknownToggle);
     for (let i = 0; i < count; i++) {
       const p = points[i];
-      if (!passesFilters(p)) continue;
-      const [x, y] = transform.apply([p.x, p.y]);
+      if (!enabledBands[p.band] || (!includeUnknown && p.unknownDeaths)) continue;
+      const x = transform.applyX(p.x);
+      const y = transform.applyY(p.y);
 
       if (
         x < -markerMargin || x > W + markerMargin ||

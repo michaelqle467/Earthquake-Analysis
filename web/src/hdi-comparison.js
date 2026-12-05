@@ -79,11 +79,19 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
   const comparisonRecords = records.map((d, key) => ({...d, key}));
   let comparisonSelectedKey = null;
 
+  function styleSelection(marks) {
+    marks
+      .attr("r", d => d.key === comparisonSelectedKey ? 6 : 4)
+      .attr("stroke", d => d.key === comparisonSelectedKey ? "#000" : "white")
+      .attr("stroke-width", d => d.key === comparisonSelectedKey ? 2 : 0.5);
+  }
+
   function locateComparisonEvent(d) {
     comparisonSelectedKey = d.key;
     const located = onSelectEvent(d);
     comparisonSelection.textContent = `${d.country} · ${d.year} · M${showNumber(d.mag, 1)} · HDI ${showNumber(d.hdi, 3)} · ${fmt(d.deaths)} reported deaths. ${located ? "The selected event is outlined on the map above." : "Map coordinates are unavailable for this event."}`;
-    renderComparison();
+    comparisonTooltip.style.display = "none";
+    d3.select(comparisonChart).selectAll("circle.quake-comparison-event").call(styleSelection);
   }
 
   function jitter(key) {
@@ -190,10 +198,10 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
     }
     svg.append("g").selectAll("circle").data(observed).join("circle")
       .attr("cx",d => center(d.hdi_group)+jitter(d.key)*x.bandwidth())
-      .attr("cy",d => y(d.deaths)).attr("r",d => d.key===comparisonSelectedKey ? 6 : 4)
+      .attr("cy",d => y(d.deaths))
+      .attr("class", "quake-comparison-event")
       .attr("fill",d => hdiColors.get(d.hdi_group)).attr("fill-opacity",0.65)
-      .attr("stroke",d => d.key===comparisonSelectedKey ? "#000" : "white")
-      .attr("stroke-width",d => d.key===comparisonSelectedKey ? 2 : 0.5)
+      .call(styleSelection)
       .attr("tabindex",0).attr("role","button").attr("aria-label",eventText)
       .style("cursor","pointer")
       .on("pointermove", (event,d) => {
