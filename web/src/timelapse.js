@@ -21,50 +21,9 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       : d3.format(`,.${digits}f`)(value);
   }
 
-  function showGDP(value) {
-    return value == null
-      ? "GDP unavailable"
-      : `GDP: $${d3.format(".3s")(value).replace("G", "B")}`;
-  }
-
-  function showGrowth(value) {
-    if (value == null) return "Real growth unavailable";
-    if (value > 0) return `▲ Real growth: +${d3.format(".1f")(value)}%`;
-    if (value < 0) return `▼ Real growth: ${d3.format(".1f")(value)}%`;
-    return "Real growth: 0.0%";
-  }
-
-  function compactGDP(gdp, growth) {
-    const label = showGDP(gdp);
-    if (growth == null) return label;
-
-    const triangle = growth > 0 ? "▲ " : growth < 0 ? "▼ " : "";
-    const percentage = growth === 0
-      ? "0.0%"
-      : `${d3.format("+.1f")(growth)}%`;
-
-    return `${triangle}${label} (${percentage})`;
-  }
-
-  // ==================================================
-  // 2. COUNTRY-YEAR LOOKUPS
-  // ==================================================
-  const countryYear = new Map(
-    countryYears.map(d => [`${d.iso3}|${d.year}`, d])
-  );
-
   const countryNames = new Map(
     countryYears.map(d => [d.iso3, d.country])
   );
-
-  function getGDP(iso3, year) {
-    return countryYear.get(`${iso3}|${year}`)?.gdp ?? null;
-  }
-
-  function getGrowth(iso3, year) {
-    // Values are percentages already: 2.1 means 2.1%.
-    return countryYear.get(`${iso3}|${year}`)?.gdp_growth ?? null;
-  }
 
   // ==================================================
   // 3. EARTHQUAKE RECORDS
@@ -84,7 +43,6 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
   // 4. COUNTRY-YEAR DEATH TOTALS
   // ==================================================
   const yearly = new Map();
-  const trajectories = new Map();
   let maximumAnnualDeaths = 1;
 
   const grouped = d3.group(
@@ -94,8 +52,6 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
   );
 
   for (const [iso3, years] of grouped) {
-    const trajectory = [];
-
     for (const [year, rows] of years) {
       rows.sort((a, b) => a.timestamp - b.timestamp);
 
@@ -136,24 +92,7 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
         deaths ?? 0
       );
 
-      const gdp = getGDP(iso3, year);
-
-      if (gdp > 0 && deaths != null) {
-        trajectory.push({
-          year,
-          gdp,
-          growth: getGrowth(iso3, year),
-          deaths,
-          events: rows.length,
-          reported
-        });
-      }
     }
-
-    trajectories.set(
-      iso3,
-      trajectory.sort((a, b) => a.year - b.year)
-    );
   }
 
   function currentImpact(iso3) {
@@ -214,6 +153,11 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
   const restartButton = button("Restart");
   const resetButton = button("Reset zoom");
 
+  const returnLink = el("a", "Back to HDI comparison", controls);
+  returnLink.href = "#hdi-comparison-chart";
+  returnLink.className = "quake-comparison-return";
+  returnLink.hidden = true;
+
   const dateLabel = el("strong", "", controls);
 
   dateLabel.className = "quake-playback-date";
@@ -252,39 +196,43 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     z-index:10;
   `;
 
-  const selectionInfo = el("div");
+  const selectionInfo = el("section");
+  selectionInfo.className = "quake-selection-details";
+  selectionInfo.hidden = true;
+  const selectedTitle = el("h3", null, selectionInfo);
+  const selectedImpact = el("p", null, selectionInfo);
 
-  selectionInfo.style.cssText =
-    "margin-top:12px;padding:12px;background:#f1f5f9;border-radius:6px;font-size:14px";
-
-  const selectedTitle = el(
-    "div",
-    "Select a country for its current economic information.",
-    selectionInfo
-  );
-
-  const selectedGDP = el("div", "", selectionInfo);
-  const selectedImpact = el("div", "", selectionInfo);
-
-  const detailHeading = el(
-    "h3",
-    "Selected country: full 1990–2023 trajectory"
-  );
-
-  const detail = el("div");
-  const eventSummary = el("p");
-  eventSummary.style.whiteSpace = "pre-line";
-  eventSummary.setAttribute("role", "status");
-  const historyPanel = el("details");
-  el("summary", "Country history — select a country on the map", historyPanel);
-  historyPanel.append(detailHeading, detail);
+  const eventSummary = el("section");
+  eventSummary.className = "quake-selection-details quake-event-details";
+  eventSummary.setAttribute("aria-live", "polite");
+  const formatEventDate = d3.utcFormat("%B %-d, %Y · %H:%M UTC");
+  const formatDamage = d3.format(",.2~f");
 
   function showSelectedEvent(event) {
-    eventSummary.textContent = event
-      ? `${event.country} · ${event.location}\n${event.approximateTime ? `Year ${event.year} (exact date unavailable)` : d3.utcFormat("%Y-%m-%d %H:%M UTC")(new Date(event.timestamp))} · Magnitude ${showNumber(event.mag, 1)}\nReported deaths: ${showNumber(event.deaths)} · Injuries: ${showNumber(event.injuries)} · Damage: ${showNumber(event.damage_musd, 1)} million US$`
-      : "Select an earthquake to keep its details here.";
-  }
+    eventSummary.replaceChildren();
+    eventSummary.hidden = !event;
+    if (!event) return;
 
+    el("p", "Selected earthquake", eventSummary).className = "quake-kicker";
+    const location = event.location === "Location unavailable" ? event.country : event.location;
+    el("h3", location, eventSummary);
+    const date = event.approximateTime
+      ? `${event.year} · Exact date unavailable`
+      : formatEventDate(new Date(event.timestamp));
+    el("p", date, eventSummary).className = "quake-event-date";
+
+    const metrics = el("dl", null, eventSummary);
+    for (const [label, value] of [
+      ["Magnitude", showNumber(event.mag, 1)],
+      ["Reported deaths", showNumber(event.deaths)],
+      ["Reported injuries", showNumber(event.injuries)],
+      ["Reported damage (USD)", event.damage_musd == null ? "Unknown" : `$${formatDamage(event.damage_musd)} million`]
+    ]) {
+      const item = el("div", null, metrics);
+      el("dt", label, item);
+      el("dd", value, item);
+    }
+  }
 
   // ==================================================
   // 6. MAP PROJECTION AND COLORS
@@ -535,20 +483,11 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     status.textContent =
       `${fmt(filteredCount())} / ${fmt(visibleCount())} events match filters through this date`;
 
-    if (!selectedISO3) return;
-
-    const gdp = getGDP(selectedISO3, year);
-    const growth = getGrowth(selectedISO3, year);
+    selectionInfo.hidden = !selectedISO3 || Boolean(selectedEvent);
+    if (selectionInfo.hidden) return;
 
     selectedTitle.textContent =
       `${countryNames.get(selectedISO3) || selectedISO3} · ${year}`;
-
-    selectedGDP.textContent = compactGDP(gdp, growth);
-
-    selectedGDP.style.color =
-      growth == null || growth === 0
-        ? "#64748b"
-        : growth > 0 ? "#15803d" : "#b91c1c";
 
     selectedImpact.textContent = impactText(
       currentImpact(selectedISO3)
@@ -558,6 +497,15 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
   // ==================================================
   // 9. DRAW MAP
   // ==================================================
+  function strokeSelection(path, scale = 1) {
+    ctx.strokeStyle = "#162434";
+    ctx.lineWidth = 4.5 / scale;
+    ctx.stroke(path);
+    ctx.strokeStyle = "#36d6c2";
+    ctx.lineWidth = 2 / scale;
+    ctx.stroke(path);
+  }
+
   function drawMap() {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, W, H);
@@ -580,12 +528,8 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
 
       ctx.fill(c.path);
 
-      ctx.strokeStyle =
-        c.iso3 === selectedISO3 ? "#fff" : "#627187";
-
-      ctx.lineWidth =
-        (c.iso3 === selectedISO3 ? 1.8 : 0.5) / transform.k;
-
+      ctx.strokeStyle = "#627187";
+      ctx.lineWidth = 0.5 / transform.k;
       ctx.stroke(c.path);
     }
 
@@ -594,6 +538,9 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       ctx.lineWidth = 0.65 / transform.k;
       ctx.stroke(stateBorderPath);
     }
+
+    const selectedCountry = selectedISO3 && mapCountries.find(c => c.iso3 === selectedISO3);
+    if (selectedCountry) strokeSelection(selectedCountry.path, transform.k);
 
     ctx.restore();
 
@@ -648,11 +595,9 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
         selectedEvent.y
       ]);
 
-      ctx.beginPath();
-      ctx.arc(x, y, markerRadius * zoomFactor + 3, 0, Math.PI * 2);
-      ctx.strokeStyle = "#fff";
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      const ring = new Path2D();
+      ring.arc(x, y, markerRadius * zoomFactor + 4, 0, Math.PI * 2);
+      strokeSelection(ring);
     }
 
     drawLabels();
@@ -964,12 +909,6 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
           `Deaths: ${showNumber(p.deaths)}`,
           `Injuries: ${showNumber(p.injuries)}`,
           `Damage (million US$): ${showNumber(p.damage_musd, 1)}`,
-          `Event-year ${showGDP(getGDP(p.iso3, p.year))}`,
-          `Event-year ${showGrowth(getGrowth(p.iso3, p.year))}`,
-
-          p.iso3
-            ? "Click for the country's full trajectory"
-            : "Country assignment unavailable"
         ]);
 
         return;
@@ -983,8 +922,6 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
         showTooltip(event, [
           c.name,
           `Animation year: ${year}`,
-          showGDP(getGDP(c.iso3, year)),
-          showGrowth(getGrowth(c.iso3, year)),
           impactText(currentImpact(c.iso3)),
           "Death shading covers this year up to the displayed date."
         ]);
@@ -1003,7 +940,7 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       const c = p ? null : countryAt(event);
       const iso3 = p?.iso3 ?? c?.iso3;
 
-      if (!iso3) return;
+      if (!p && !iso3) return;
 
       shouldResume = false;
       pause();
@@ -1015,166 +952,10 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       updateUI();
       scheduleDraw();
 
-      drawDetail(iso3, countryNames.get(iso3) || iso3);
     });
-
-  // ==================================================
-  // 13. CONNECTED SCATTERPLOT
-  // ==================================================
-  function drawDetail(iso3, name) {
-    detail.replaceChildren();
-    historyPanel.open = true;
-    historyPanel.querySelector("summary").textContent = `${name}: country history`;
-
-    detailHeading.textContent =
-      `${name}: GDP and annual reported earthquake deaths`;
-
-    const note = document.createElement("p");
-    note.style.cssText = "font-size:13px;color:#555";
-
-    note.textContent =
-      "Full 1990–2023 trajectory, independent of the map timeline. " +
-      "GDP is in current US dollars. Missing deaths are not zero; unavailable years are skipped.";
-
-    detail.append(note);
-
-    const values = trajectories.get(iso3) || [];
-
-    if (!values.length) {
-      const message = document.createElement("p");
-
-      message.textContent =
-        "No country-years have both positive GDP and reported deaths.";
-
-      detail.append(message);
-      return;
-    }
-
-    const h = 420;
-    const margin = {
-      top: 30,
-      right: 55,
-      bottom: 65,
-      left: 85
-    };
-
-    let [minGDP, maxGDP] = d3.extent(values, d => d.gdp);
-
-    if (minGDP === maxGDP) {
-      minGDP /= 1.2;
-      maxGDP *= 1.2;
-    }
-
-    const x = d3.scaleLog()
-      .domain([minGDP, maxGDP])
-      .nice()
-      .range([margin.left, W - margin.right]);
-
-    const y = d3.scaleSymlog()
-      .constant(10)
-      .domain([
-        0,
-        Math.max(1, d3.max(values, d => d.deaths))
-      ])
-      .nice()
-      .range([h - margin.bottom, margin.top]);
-
-    const svg = d3.create("svg")
-      .attr("viewBox", [0, 0, W, h])
-      .style("display", "block")
-      .style("width", "100%")
-      .style("height", "auto");
-
-    svg.append("g")
-      .attr(
-        "transform",
-        `translate(0,${h - margin.bottom})`
-      )
-      .call(d3.axisBottom(x).ticks(6, "~s"));
-
-    svg.append("g")
-      .attr(
-        "transform",
-        `translate(${margin.left},0)`
-      )
-      .call(d3.axisLeft(y).tickValues([0, 1, 10, 100, 1000, 10000, 100000, 1000000].filter(value => value <= y.domain()[1])).tickFormat(d3.format("~s")));
-
-    svg.append("text")
-      .attr(
-        "x",
-        (margin.left + W - margin.right) / 2
-      )
-      .attr("y", h - 15)
-      .attr("text-anchor", "middle")
-      .attr("font-size", 13)
-      .text("GDP (current US$, log scale)");
-
-    svg.append("text")
-      .attr("transform", "rotate(-90)")
-      .attr(
-        "x",
-        -(margin.top + h - margin.bottom) / 2
-      )
-      .attr("y", 18)
-      .attr("text-anchor", "middle")
-      .attr("font-size", 13)
-      .text("Annual reported deaths (symlog scale)");
-
-    svg.append("path")
-      .datum(values)
-      .attr("fill", "none")
-      .attr("stroke", "#2563eb")
-      .attr("stroke-width", 2)
-      .attr(
-        "d",
-        d3.line()
-          .x(d => x(d.gdp))
-          .y(d => y(d.deaths))
-      );
-
-    const dots = svg.append("g")
-      .selectAll("circle")
-      .data(values)
-      .join("circle")
-      .attr("cx", d => x(d.gdp))
-      .attr("cy", d => y(d.deaths))
-      .attr("r", 4.5)
-      .attr("fill", "#2563eb")
-      .attr("stroke", "white")
-      .attr("stroke-width", 1);
-
-    dots.append("title")
-      .text(d => [
-        name,
-        `Year: ${d.year}`,
-        `GDP: $${fmt(d.gdp)}`,
-        showGrowth(d.growth),
-        `Reported deaths: ${fmt(d.deaths)}`,
-        `Earthquake records: ${d.events}`,
-        `Records with death counts: ${d.reported}`
-      ].join("\n"));
-
-    const endpoints = values.length === 1
-      ? values
-      : [values[0], values[values.length - 1]];
-
-    svg.append("g")
-      .selectAll("text")
-      .data(endpoints)
-      .join("text")
-      .attr("x", d => x(d.gdp))
-      .attr("y", d => y(d.deaths) - 11)
-      .attr("text-anchor", "middle")
-      .attr("font-size", 11)
-      .text(d => d.year);
-
-    detail.append(svg.node());
-  }
-
 
   const mapInstructions = el("p", "Scroll to zoom · Drag to pan · Pause to hover · Select for details");
   mapInstructions.className = "quake-timelapse-instructions";
-  historyPanel.className = "quake-country-history";
 
   root.style.cssText = "font-family:system-ui,sans-serif;color:#243949;width:100%";
   controls.className = "quake-playback";
@@ -1186,7 +967,7 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
   const timeline = el("div");
   timeline.className = "quake-timelapse-timeline";
   timeline.append(controls, slider, status);
-  root.append(mapInstructions, timeline, mapWrapper, legendHolder, eventSummary, selectionInfo, historyPanel);
+  root.append(mapInstructions, timeline, mapWrapper, legendHolder, eventSummary, selectionInfo);
   showSelectedEvent(null);
   setTime(START);
   drawMap();
@@ -1209,17 +990,19 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       pause();
       const point = points.find(p => p.id === event.id && p.year === event.year &&
         p.latitude === event.latitude && p.longitude === event.longitude);
-      if (!point) return false;
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
       bandToggles[point.band].setAttribute("aria-pressed", "true");
       if (point.unknownDeaths) unknownToggle.setAttribute("aria-pressed", "true");
       selectedEvent = point;
       selectedISO3 = point.iso3;
       showSelectedEvent(point);
       canvasSelection.call(zoom.transform, d3.zoomIdentity.translate(W / 2, H / 2).scale(3).translate(-point.x, -point.y));
-      if (point.iso3) drawDetail(point.iso3, countryNames.get(point.iso3) || point.country);
       setTime(Math.max(START, Math.min(END, point.timestamp)));
       drawMap();
-      root.scrollIntoView({ behavior: "smooth", block: "center" });
+      returnLink.hidden = false;
+      returnLink.focus({ preventScroll: true });
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      root.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth", block: "start" });
       return true;
     },
     destroy() {

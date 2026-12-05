@@ -17,9 +17,9 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
   }
   const comparison = el("section");
   comparison.className = "quake-hdi-comparison";
-  el("p", "07 / Comparing development levels", comparison).className = "quake-kicker";
+  el("p", "08 / Comparing development levels", comparison).className = "quake-kicker";
   el("h2", "How do earthquake deaths vary by HDI?", comparison);
-  el("p", "Compare reported deaths for earthquakes of similar magnitude. Each earthquake is grouped using its country’s HDI in the year it occurred. Select an event to locate it on the map below.", comparison);
+  el("p", "Compare reported deaths for earthquakes of similar magnitude. Each earthquake is grouped using its country’s HDI in the year it occurred. Select an event to locate it on the map above.", comparison);
 
   const filterRow = el("div", null, comparison);
   filterRow.style.cssText = "display:flex;gap:16px;flex-wrap:wrap;align-items:center";
@@ -41,6 +41,8 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
   const comparisonTable = el("div", null, comparison);
   comparisonTable.style.overflowX = "auto";
   const comparisonChart = el("div", null, comparison);
+  comparisonChart.id = "hdi-comparison-chart";
+  comparisonChart.tabIndex = -1;
   comparisonChart.style.cssText = "position:relative;overflow-x:auto";
   const interpretation = el("p", "", comparison);
   interpretation.setAttribute("role", "status");
@@ -80,7 +82,7 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
   function locateComparisonEvent(d) {
     comparisonSelectedKey = d.key;
     const located = onSelectEvent(d);
-    comparisonSelection.textContent = `${d.country} · ${d.year} · M${showNumber(d.mag, 1)} · HDI ${showNumber(d.hdi, 3)} · ${fmt(d.deaths)} reported deaths. ${located ? "The selected event is outlined on the map below." : "Map coordinates are unavailable for this event."}`;
+    comparisonSelection.textContent = `${d.country} · ${d.year} · M${showNumber(d.mag, 1)} · HDI ${showNumber(d.hdi, 3)} · ${fmt(d.deaths)} reported deaths. ${located ? "The selected event is outlined on the map above." : "Map coordinates are unavailable for this event."}`;
     renderComparison();
   }
 
