@@ -383,3 +383,39 @@
   margin: 1rem 1.25rem;
 }
 .quake-world-panel .quake-load-status { margin-inline: 0; }
+
+.quake-about {
+  min-height: auto;
+  border-top: 1px solid #d9d2c5;
+  text-align: left;
+}
+.quake-about-content { width: min(100%, 900px); }
+.quake-about-overview { max-width: 70ch; }
+.quake-about-overview > p { margin: 0 0 1rem; }
+.quake-about-overview strong { display: block; margin-bottom: .15rem; }
+.quake-about-question {
+  margin: 1.25rem 0 1.5rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 2px solid #983642;
+}
+.quake-about-question p { margin: 0; }
+.quake-about-question .quake-kicker { margin-bottom: .4rem; color: #53616a; }
+.quake-about-question p:last-child {
+  max-width: 45ch;
+  font: 500 clamp(1.15rem, 2.3vw, 1.55rem)/1.35 Georgia, serif;
+}
+.quake-about-credits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.5rem 3rem;
+  margin-top: 1.65rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid #d9d2c5;
+}
+.quake-about-credits h3 { margin: 0 0 .55rem; font: 600 1.15rem/1.25 Georgia, serif; }
+.quake-about-credits p { margin: 0 0 1.25rem; }
+.quake-about-team, .quake-about-sources { margin: 0; padding: 0; list-style: none; }
+.quake-about-team { display: grid; gap: .4rem; }
+.quake-about-sources li + li { margin-top: .65rem; }
+.quake-about-sources a { color: inherit; text-underline-offset: .18em; }
+.quake-about-source-note { display: block; color: #53616a; }

@@ -28,6 +28,69 @@ function element(tag, className, text) {
   return node;
 }
 
+function createAboutProject() {
+  const section = element("section", "quake-story quake-scene quake-about");
+  const heading = element("h2", null, "About the project");
+  heading.id = "quake-about-title";
+  section.setAttribute("aria-labelledby", heading.id);
+
+  const content = element("div", "quake-about-content");
+  const overview = element("div", "quake-about-overview");
+  const question = element("div", "quake-about-question");
+  question.append(
+    element("p", "quake-kicker", "Core question"),
+    element("p", null, "Why do earthquakes with similar physical characteristics lead to very different human consequences?")
+  );
+  overview.append(question);
+  for (const [label, text] of [
+    ["Goal", "Build an interactive visualization exploring inequality in the human impact of earthquakes worldwide."],
+    ["Geographic exploration", "Users can explore earthquakes on a map."]
+  ]) {
+    const paragraph = element("p", "quake-caption");
+    paragraph.append(element("strong", null, label), document.createTextNode(text));
+    overview.append(paragraph);
+  }
+  overview.append(element("p", "quake-caption",
+    "We hope our intended users will gain better insights to potential human consequences and countries most prone to earthquakes and their drastic aftermath. Specifically, exploring how Human Development Index (HDI) could have an impact on earthquake consequences. In particular, we aim to design the visual to help aid in advocating and developing better disaster prevention policies, emergency responses, and educating the public."
+  ));
+
+  const sources = element("ul", "quake-caption quake-about-sources");
+  for (const [name, url, description] of [
+    ["USGS Earthquake Catalog", "https://earthquake.usgs.gov/earthquakes/search/", "Earthquake dates, locations, and magnitudes"],
+    ["NOAA NCEI Significant Earthquake Database", "https://www.ncei.noaa.gov/products/natural-hazards/tsunamis-earthquakes-volcanoes/earthquakes", "Significant events and reported deaths, injuries, and economic damage"],
+    ["UNDP Human Development Report 2025 data", "https://hdr.undp.org/sites/default/files/2025_HDR/HDR25_Composite_indices_complete_time_series.csv", "Country-level HDI by year"],
+    ["World Bank GDP", "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD", "Country GDP in current US dollars"],
+    ["Natural Earth", "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/", "Country boundaries"],
+    ["U.S. Atlas", "https://github.com/topojson/us-atlas/tree/v3.0.1", "U.S. state boundaries from Census Bureau data"]
+  ]) {
+    const item = element("li");
+    const link = element("a", null, name);
+    link.href = url;
+    item.append(link, element("span", "quake-about-source-note", description));
+    sources.append(item);
+  }
+  const credits = element("div", "quake-about-credits");
+  const dataSources = element("div");
+  dataSources.append(element("h3", null, "Data sources"), sources);
+  const projectCredits = element("div");
+  projectCredits.append(
+    element("h3", null, "Built with"),
+    element("p", "quake-caption", "The website uses JavaScript, HTML, and CSS. D3.js powers the visualizations, GSAP handles scroll animations, and Vite builds the site. Python prepares the datasets.")
+  );
+
+  const teamHeading = element("h3", null, "Project team");
+  const team = element("ul", "quake-caption quake-about-team");
+  for (const name of ["Nyle Arora", "Emily Mader", "Michael Le", "Nolan Nguyen-Tran"]) {
+    team.append(element("li", null, name));
+  }
+
+  projectCredits.append(teamHeading, team);
+  credits.append(dataSources, projectCredits);
+  content.append(heading, overview, credits);
+  section.append(content);
+  return section;
+}
+
 const opening = element("article", "quake-story");
 const title = element("section", "quake-scene quake-title");
 const startLink = element("a", null, "Scroll to begin ↓");
@@ -122,7 +185,7 @@ async function loadStory() {
           onSelectEvent: event => timelapse.selectEvent(event)
         });
         mapStatus.replaceWith(timelapse.element);
-        panel.after(intro, comparison);
+        panel.after(intro, comparison, createAboutProject());
         if (location.hash === "#hdi-comparison-chart") {
           document.getElementById("hdi-comparison-chart")?.scrollIntoView();
         }

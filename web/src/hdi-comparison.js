@@ -55,21 +55,7 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
   el("p", "Missing fatalities remain unknown, not zero. Comparisons describe records with available magnitude, event-year HDI and reported fatalities. Country-level HDI does not measure local exposure or preparedness, and these comparisons cannot establish causation. Small groups may have unstable summaries.", comparison).style.cssText = "font-size:12px;color:#555";
 
   const sources = el("details", null, comparison);
-  el("summary", "Data sources and coverage", sources);
-  const sourceList = el("ul", null, sources);
-  const sourceEntries = [
-    ["USGS Earthquake Catalog", "https://earthquake.usgs.gov/earthquakes/search/", "Earthquake locations, dates and magnitudes for the M5.5+ catalog."],
-    ["NOAA/NCEI Significant Earthquake Database", "https://www.ngdc.noaa.gov/hazel/view/hazards/earthquake/search", "Reported deaths, injuries and economic damage, including tsunami effects, plus significant events absent from the USGS extract."],
-    ["UNDP Human Development Report 2025 data", "https://hdr.undp.org/sites/default/files/2025_HDR/HDR25_Composite_indices_complete_time_series.csv", "Country-level HDI matched to each earthquake’s country and year, 1990–2023."],
-    ["World Bank GDP", "https://data.worldbank.org/indicator/NY.GDP.MKTP.CD", "Total GDP in current US dollars for the country-history charts."],
-    ["World Bank GDP growth", "https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG", "Annual real GDP growth used in the map’s economic information."],
-    ["Natural Earth country boundaries", "https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/", "Map boundaries and geographic country assignment."]
-  ];
-  for (const [name, url, description] of sourceEntries) {
-    const item = el("li", description + " ", sourceList);
-    const link = el("a", name, item);
-    link.href = url;
-  }
+  el("summary", "Data coverage and methods", sources);
   el("p", "The combined dataset covers 1990–2023. USGS and NCEI events are matched within five minutes and 100 km, and socioeconomic indicators are joined by country and year. Fatality reporting is incomplete and may favor events with notable impacts. Medians summarize events with recorded death counts. Group comparisons also depend on population exposure, depth, building quality and preparedness. Damage values and GDP are expressed in current dollars.", sources);
 
   // Groups come from the hdi_group column in earthquakes_master.csv
