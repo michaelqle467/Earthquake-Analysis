@@ -965,10 +965,11 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       shouldResume = false;
       pause();
 
-      selectedISO3 = iso3;
-      selectedEvent = p;
+      const clearSelection = p ? p === selectedEvent : iso3 === selectedISO3;
+      selectedISO3 = clearSelection ? null : iso3;
+      selectedEvent = clearSelection ? null : p;
 
-      showSelectedEvent(p);
+      showSelectedEvent(selectedEvent);
       updateUI();
       scheduleDraw();
 

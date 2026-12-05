@@ -150,7 +150,7 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
       return;
     }
     const height = 440;
-    const margin = {top:20, right:25, bottom:65, left:90};
+    const margin = {top:36, right:25, bottom:65, left:90};
     const x = d3.scaleBand().domain(hdiGroups).range([margin.left, W-margin.right]).padding(0.25);
     const bottom = height - margin.bottom;
     const baseY = d3.scaleSymlog().constant(10)
@@ -174,6 +174,12 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
       .attr("text-anchor", "middle").attr("font-size", 13)
       .text("Reported deaths per earthquake (symlog)");
     const center = group => x(group)+x.bandwidth()/2;
+    svg.append("g").attr("fill", "#53616a")
+      .selectAll("text").data(summaries).join("text")
+      .attr("x", summary => center(summary.group))
+      .attr("y", margin.top - 12)
+      .attr("text-anchor", "middle")
+      .text(summary => `n = ${fmt(summary.n)}`);
     const dotX = d => center(d.hdi_group)+jitter(d.key)*x.bandwidth();
     const plotNode = svg.node();
 
