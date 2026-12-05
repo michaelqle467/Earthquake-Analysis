@@ -215,6 +215,17 @@
 }
 .quake-hdi-bar-track { display: block; height: .65rem; background: #e3ebf0; }
 .quake-hdi-bar-track > span { display: block; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .quake-hdi-bar-track > span {
+    transform-origin: left center;
+    animation: quake-hdi-bar-grow 380ms cubic-bezier(.2, .75, .25, 1) var(--quake-bar-delay, 0ms) backwards;
+  }
+}
+@keyframes quake-hdi-bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 
 .quake-hdi-choice::after {
   content: "";

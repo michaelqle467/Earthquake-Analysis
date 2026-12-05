@@ -88,12 +88,13 @@ export function createHDIIntro({ countryYears, earthquakes }) {
         for (const label of ["0", "HDI · 0.5", "1"]) add(axis, "span", label);
         const list = add(chart, "ol", null, "quake-hdi-country-list");
         list.setAttribute("role", "list");
-        for (const { country, hdi } of rows) {
+        for (const [rowIndex, { country, hdi }] of rows.entries()) {
           const item = add(list, "li", null, "quake-hdi-country-row");
           add(item, "span", country);
           const track = add(item, "span", null, "quake-hdi-bar-track");
           track.setAttribute("aria-hidden", "true");
           const bar = add(track, "span");
+          bar.style.setProperty("--quake-bar-delay", `${Math.min(rowIndex * 14, 126)}ms`);
           bar.style.width = `${hdi * 100}%`;
           bar.style.backgroundColor = hdiColors.get(group);
           add(item, "span", hdi.toFixed(3));
