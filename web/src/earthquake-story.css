@@ -508,3 +508,22 @@
 }
 .quake-hdi-table th:first-child, .quake-hdi-table td:first-child { text-align: left; }
 .quake-hdi-sample-note { display: block; color: #53616a; font-size: .8em; }
+
+.quake-trend-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 .75rem;
+  font: 650 .85rem/1.5 system-ui, sans-serif;
+}
+.quake-trend-picker select {
+  font: 500 .9rem/1.4 system-ui, sans-serif;
+  color: #1d2833;
+  background: #fff;
+  border: 1px solid var(--quake-control-border);
+  border-radius: var(--quake-control-radius);
+  padding: .3rem .5rem;
+  max-width: 16rem;
+}
+.quake-trend-picker select:focus-visible { outline: 2px solid var(--quake-control-focus); outline-offset: 3px; }
+.quake-trend-chart { width: 100%; }

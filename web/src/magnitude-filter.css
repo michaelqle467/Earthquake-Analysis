@@ -1,0 +1,72 @@
+.quake-magnitude-filter { border-top: 1px solid var(--quake-rule); min-height: auto; }
+.quake-magnitude-filter-intro { margin: 0; max-width: 62ch; text-wrap: pretty; }
+
+.quake-magnitude-filter-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin: 1.25rem 0 .5rem;
+  font: 500 .85rem/1.5 system-ui, sans-serif;
+}
+.quake-magnitude-filter-controls select,
+.quake-magnitude-filter-controls button {
+  font: inherit;
+  color: #243949;
+  background: transparent;
+  border: 1px solid var(--quake-control-border);
+  border-radius: var(--quake-control-radius);
+  padding: .25rem .5rem;
+}
+.quake-magnitude-filter-controls button { cursor: pointer; }
+.quake-magnitude-filter-controls button:hover { background: var(--quake-control-active); }
+.quake-magnitude-filter-controls :focus-visible {
+  outline: 2px solid var(--quake-control-focus);
+  outline-offset: 3px;
+}
+
+.quake-magnitude-filter-chart,
+.quake-magnitude-filter-context { display: block; width: min(100%, 760px); overflow: visible; }
+.quake-magnitude-filter-context { margin-top: .5rem; }
+.quake-magnitude-filter-chart .tick text,
+.quake-magnitude-filter-context .tick text { font: 11px system-ui, sans-serif; fill: #53616a; }
+.quake-magnitude-filter-grid .tick line { stroke: #e4ded3; }
+.quake-magnitude-filter-axis .domain, .quake-magnitude-filter-axis .tick line { stroke: #8d9da7; }
+.quake-magnitude-filter-label { font: 12px system-ui, sans-serif; fill: #53616a; }
+
+.quake-magnitude-filter-bar rect { fill: #426c85; }
+.quake-magnitude-filter-bar text {
+  font: 600 11px system-ui, sans-serif;
+  fill: #243949;
+  font-variant-numeric: tabular-nums;
+}
+
+.quake-magnitude-filter-context-bar { fill: #ddd6ca; }
+.quake-magnitude-filter-context-bar.is-selected { fill: #426c85; }
+
+.quake-magnitude-filter-brush .selection { fill: #426c85; fill-opacity: .12; stroke: #426c85; stroke-width: 1.5; cursor: grab; }
+.quake-magnitude-filter-brush .selection:active { cursor: grabbing; }
+.quake-magnitude-filter-brush .overlay { cursor: crosshair; }
+.quake-magnitude-filter-brush .handle { cursor: ew-resize; }
+.quake-magnitude-filter-grip rect { fill: #fff; stroke: #426c85; stroke-width: 1.5; }
+.quake-magnitude-filter-grip path { stroke: #426c85; stroke-width: 1.2; }
+
+.quake-magnitude-filter-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: .75rem 1.5rem;
+  width: min(100%, 760px);
+  margin: 1.25rem 0 0;
+  font: .85rem/1.4 system-ui, sans-serif;
+}
+.quake-magnitude-filter-summary dt { color: #53616a; }
+.quake-magnitude-filter-summary dd { margin: .15rem 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Small screens: the chart shrinks with the page, so enlarge its text.
+   The caption already names the axes. */
+@media (max-width: 600px) {
+  .quake-magnitude-filter-chart .tick text,
+  .quake-magnitude-filter-context .tick text { font-size: 22px; }
+  .quake-magnitude-filter-bar text { font-size: 20px; }
+  .quake-magnitude-filter-label { display: none; }
+}

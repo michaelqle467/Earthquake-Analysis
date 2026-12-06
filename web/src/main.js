@@ -172,10 +172,17 @@ async function loadStory() {
     async function loadExploreSections() {
       observer?.disconnect();
       try {
-        const [{ createTimelapse }, { createHDIIntro }, { createHDIComparison }] = await Promise.all([
+        const [
+          { createTimelapse }, { createHDIIntro }, { createHDIComparison }, { createMagnitudeFilter },
+          { createYearlyPattern, createDepthImpact },
+          { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer }
+        ] = await Promise.all([
           import("./timelapse.js"),
           import("./hdi-intro.js"),
-          import("./hdi-comparison.js")
+          import("./hdi-comparison.js"),
+          import("./magnitude-filter.js"),
+          import("./earthquake-basics.js"),
+          import("./earthquake-impact.js")
         ]);
         if (disposed) return;
         timelapse = createTimelapse({ earthquakes, countryYears, borders });
@@ -185,7 +192,10 @@ async function loadStory() {
           onSelectEvent: event => timelapse.selectEvent(event)
         });
         mapStatus.replaceWith(timelapse.element);
-        panel.after(intro, comparison, createAboutProject());
+        panel.after(intro, comparison, createMagnitudeFilter({ earthquakes }),
+          createYearlyPattern({ earthquakes }), createDepthImpact({ earthquakes }),
+          createDamageVsDeaths({ earthquakes }), createDeathsPerMillion({ earthquakes, countryYears }),
+          createCountryExplorer({ earthquakes, countryYears }), createAboutProject());
         if (location.hash === "#hdi-comparison-chart") {
           document.getElementById("hdi-comparison-chart")?.scrollIntoView();
         }

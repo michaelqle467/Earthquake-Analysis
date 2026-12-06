@@ -194,26 +194,56 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
   const groups = d3.group(events.filter(event => event.iso3), event => event.iso3);
   const busiest = d3.greatest(groups, ([, rows]) => rows.length);
   let drawTrend;
+  let trendProgress = null;
 
-  if (busiest) {
-    const [iso3, rows] = busiest;
-    const country = rows.find(row => row.country)?.country ?? iso3;
-    comparison.append("h2").text(country + " over time");
-    comparison.append("p").attr("class", "quake-caption")
-      .text(`${country} has the most earthquake entries in our dataset (${whole(rows.length)}).`);
+  function countryName(iso3, rows) {
+    return rows.find(row => row.country)?.country ?? iso3;
+  }
+
+  function trendPoints(iso3, rows) {
     const totals = d3.rollup(rows.filter(row => valid(row.deaths) && row.deaths >= 0),
       yearRows => d3.sum(yearRows, row => row.deaths), row => row.year);
     const gdp = new Map(countryYears.filter(row => row.iso3 === iso3 && valid(row.gdp) && row.gdp > 0)
       .map(row => [row.year, row.gdp]));
-    const points = Array.from(totals, ([year, deaths]) => ({ year, deaths, gdp: gdp.get(year) }))
+    return Array.from(totals, ([year, deaths]) => ({ year, deaths, gdp: gdp.get(year) }))
       .filter(point => valid(point.gdp)).sort((a, b) => a.year - b.year);
+  }
 
-    if (points.length >= 2) {
+  if (busiest) {
+    const heading = comparison.append("h2");
+    const intro = comparison.append("p").attr("class", "quake-caption");
+    // Countries with at least two years of GDP and reported deaths can be drawn.
+    const choices = Array.from(groups, ([iso3, rows]) => ({ iso3, rows, name: countryName(iso3, rows) }))
+      .filter(choice => choice.iso3 === busiest[0] || trendPoints(choice.iso3, choice.rows).length >= 2)
+      .sort((a, b) => d3.ascending(a.name, b.name));
+    const picker = comparison.append("label").attr("class", "quake-trend-picker");
+    picker.append("span").text("Choose a country");
+    const select = picker.append("select");
+    select.selectAll("option").data(choices).join("option")
+      .attr("value", choice => choice.iso3).text(choice => choice.name);
+    select.property("value", busiest[0]);
+    const chart = comparison.append("div").attr("class", "quake-trend-chart");
+
+    function renderTrend(iso3) {
+      const rows = groups.get(iso3);
+      const country = countryName(iso3, rows);
+      heading.text(country + " over time");
+      intro.text(iso3 === busiest[0]
+        ? `${country} has the most earthquake entries in our dataset (${whole(rows.length)}). Choose another country to compare.`
+        : `${country} has ${whole(rows.length)} earthquake entries in our dataset.`);
+      chart.selectAll("*").remove();
+      drawTrend = null;
+      const points = trendPoints(iso3, rows);
+
+      if (points.length < 2) {
+        chart.append("p").text("There are too few years with both GDP and reported deaths to draw a trend.");
+        return;
+      }
       const x = d3.scaleLinear().domain(d3.extent(points, point => point.gdp)).nice().range([88, 680]);
       const y = d3.scaleSymlog().constant(10)
         .domain([0, Math.max(1, d3.max(points, point => point.deaths))]).nice().range([320, 25]);
-      const svg = comparison.append("svg").attr("viewBox", "0 0 720 390")
-        .attr("role", "img").attr("aria-label", "Connected scatterplot of GDP and reported earthquake deaths by year");
+      const svg = chart.append("svg").attr("viewBox", "0 0 720 390")
+        .attr("role", "img").attr("aria-label", `Connected scatterplot of ${country}'s GDP and reported earthquake deaths by year`);
       svg.append("g").attr("transform", "translate(0,320)")
         .call(d3.axisBottom(x).ticks(4).tickFormat(d3.format("$.2s")));
       const deathTicks = [0, 1, 10, 100, 1000, 10000, 100000, 1000000]
@@ -234,7 +264,7 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
       const endpointYear = svg.append("text").attr("class", "quake-trend-year")
         .attr("x", x(points.at(-1).gdp) + 10).attr("y", y(points.at(-1).deaths) - 12)
         .text(points.at(-1).year);
-      const yearLabel = comparison.append("p").attr("class", "quake-caption")
+      const yearLabel = chart.append("p").attr("class", "quake-caption")
         .text(`${points[0].year}–${points.at(-1).year} · One point per year with GDP and reported deaths`);
 
       drawTrend = progress => {
@@ -257,9 +287,12 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
           .text(point.year);
         yearLabel.text(`${point.year} · One point per year with GDP and reported deaths`);
       };
-    } else {
-      comparison.append("p").text("There are too few years with both GDP and reported deaths to draw a trend.");
+      // Keep a newly chosen country in step with how far the reader has scrolled.
+      if (trendProgress != null) drawTrend(trendProgress);
     }
+
+    select.on("change", event => renderTrend(event.target.value));
+    renderTrend(busiest[0]);
   } else {
     comparison.append("h2").text("Country records are unavailable.");
   }
@@ -305,15 +338,17 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
         });
         drawImpact(impactTrigger.progress);
       }
-      if (drawTrend) {
+      if (busiest) {
         const trigger = ScrollTrigger.create({
           trigger: comparison.node(),
           start: "top 80%",
-          end: "bottom 45%",
-          onUpdate: self => drawTrend(self.progress),
-          onRefresh: self => drawTrend(self.progress)
+          // Finish drawing once the section reaches the middle of the screen.
+          end: "center center",
+          onUpdate: self => { trendProgress = self.progress; drawTrend?.(self.progress); },
+          onRefresh: self => { trendProgress = self.progress; drawTrend?.(self.progress); }
         });
-        drawTrend(trigger.progress);
+        trendProgress = trigger.progress;
+        drawTrend?.(trendProgress);
       }
 
     }
