@@ -35,10 +35,8 @@ export function createDamageVsDeaths({ earthquakes }) {
       group,
       deaths: d3.sum(rows, d => known(d.deaths) ? d.deaths : 0),
       damage: d3.sum(rows, d => Number.isFinite(d.damage_musd) && d.damage_musd > 0 ? d.damage_musd : 0),
-      damageEvents: rows.filter(d => Number.isFinite(d.damage_musd) && d.damage_musd > 0).length,
       // Deaths per $1 billion, from events that report both, so both sides describe the same earthquakes.
-      perBillion: d3.sum(both, d => d.deaths) / (d3.sum(both, d => d.damage_musd) / 1000 || Infinity),
-      bothCount: both.length
+      perBillion: d3.sum(both, d => d.deaths) / (d3.sum(both, d => d.damage_musd) / 1000 || Infinity)
     };
   });
 
@@ -91,7 +89,6 @@ export function createDamageVsDeaths({ earthquakes }) {
   figure.append(` more deaths for every dollar of damage in low-HDI countries than in very-high-HDI countries.`);
   el("p", `For every $1 billion of reported damage, earthquakes in low-HDI countries killed about ${fmt(low.perBillion)} people; in very-high-HDI countries, about ${fmt(veryHigh.perBillion)}. Wealthier countries have more valuable buildings and infrastructure to lose, but those buildings are far more likely to stay standing.`, callout, "quake-caption");
 
-  el("p", `Damage estimates exist for only ${fmt(d3.sum(groups, g => g.damageEvents))} earthquakes and are likely undercounted in poorer countries, where losses are harder to price. The deaths-per-dollar comparison uses only the ${fmt(d3.sum(groups, g => g.bothCount))} earthquakes that report both.`, section, "quake-caption quake-impact-note");
   return section;
 }
 
