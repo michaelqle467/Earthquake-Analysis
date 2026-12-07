@@ -80,7 +80,8 @@ function createAboutProject(revealSequence) {
 
   const teamHeading = element("h3", null, "Project Team");
   const course = element("p", "quake-caption",
-    "UC Berkeley MIDS · DATASCI 209: Data Visualization · Instructor: Andrew Reagan");
+  "UC Berkeley MIDS · DATASCI 209: Data Visualization");
+  course.append(document.createElement("br"), "Instructor: Andrew Reagan, PhD");
   const team = element("ul", "quake-caption quake-about-team");
   for (const [name, email] of [
     ["Nyle Arora", "nna9298@berkeley.edu"],
