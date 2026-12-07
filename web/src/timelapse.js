@@ -808,11 +808,12 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
   canvasSelection.call(zoom);
 
   // Drop the selected earthquake or country, zoom back out, and tell the HDI chart.
+  // The return link stays: it only appears once a reader has jumped here from that chart.
   function clearSelection() {
     selectedISO3 = null;
     selectedEvent = null;
     showSelectedEvent(null);
-    returnLink.hidden = true;
+    // Keep "Back to HDI comparison": a reader who came from that chart may still want to go back.
     canvasSelection.transition().duration(350).call(zoom.transform, d3.zoomIdentity);
     updateUI();
     scheduleDraw();
