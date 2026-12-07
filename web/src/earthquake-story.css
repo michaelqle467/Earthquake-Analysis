@@ -212,10 +212,12 @@
 .quake-hdi-comparison > div { max-width: 100%; }
 .quake-hdi-comparison input { font: inherit; }
 
+/* Fit the content instead of filling the screen: the section is short until a group
+   is chosen, then grows to hold that group's country list. */
 .quake-hdi-intro {
+  min-height: auto;
   border-top: 1px solid var(--quake-rule);
 }
-.quake-world-panel + .quake-hdi-intro { min-height: auto; }
 .quake-hdi-intro > .quake-hdi-definition {
   margin: 0;
   max-width: 60ch;
