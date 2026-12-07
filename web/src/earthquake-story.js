@@ -139,7 +139,8 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     const right = 790;
     const top = 25;
     const bottom = 430;
-    const x = d3.scaleLinear().domain([0, Math.max(10, Math.ceil(d3.max(impactPoints, event => event.mag)))])
+    // The catalog starts at magnitude 5.5, so the axis does too.
+    const x = d3.scaleLinear().domain([5.5, Math.ceil(d3.max(impactPoints, event => event.mag) * 2) / 2])
       .range([left, right]);
     const y = d3.scaleLog().domain([1, Math.max(10, d3.max(impactPoints, event => event.deaths))])
       .nice().range([bottom, top]);
@@ -152,7 +153,7 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
       .call(d3.axisLeft(y).tickValues(ticks).tickSize(-(right - left)).tickFormat(""))
       .call(group => group.select(".domain").remove());
     svg.append("g").attr("transform", `translate(0,${bottom})`)
-      .call(d3.axisBottom(x).ticks(10));
+      .call(d3.axisBottom(x).ticks(8).tickFormat(d3.format(".1f")));
     svg.append("g").attr("transform", `translate(${left},0)`)
       .call(d3.axisLeft(y).tickValues(ticks).tickFormat(whole));
     svg.append("text").attr("x", (left + right) / 2).attr("y", 486)
