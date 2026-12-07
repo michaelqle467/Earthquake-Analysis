@@ -427,6 +427,7 @@
 .quake-about-content { width: 100%; }
 .quake-about-overview { max-width: 70ch; }
 .quake-about-overview > p { margin: 0 0 1rem; }
+.quake-about-overview strong { display: block; margin-bottom: .15rem; }
 .quake-about-question {
   margin: 1.25rem 0 1.5rem;
   padding-inline-start: 1rem;
