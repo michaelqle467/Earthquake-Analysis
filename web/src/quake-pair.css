@@ -16,8 +16,8 @@
 .quake-pair-distance { stroke: #1d2833; stroke-width: 1.5; stroke-dasharray: 4 3; }
 .quake-pair-city { fill: #1d2833; }
 .quake-pair-epicenter { fill: #fff; stroke: #1d2833; stroke-width: 2; }
-.quake-pair-map-label,
-.quake-pair-headline text {
+.quake-pair-headline text { fill: #1d2833; }
+.quake-pair-map-label {
   fill: #1d2833;
   stroke: #e3ebf0;
   stroke-width: 4px;
