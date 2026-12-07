@@ -82,6 +82,16 @@
 .quake-country-message { flex-basis: 100%; margin: 0; color: #b82936; }
 .quake-country-message:empty { display: none; }
 .quake-country-stats { margin-bottom: 1.25rem; }
+.quake-country-hdi-reading {
+  display: flex;
+  align-items: baseline;
+  gap: .55em;
+}
+.quake-country-hdi-year {
+  color: #53616a;
+  font-size: .85em;
+  font-weight: 400;
+}
 .quake-country-list-heading { margin: 1.25rem 0 .5rem; font: 600 1.15rem/1.25 Georgia, serif; }
 .quake-country-deadliest { margin: 0; padding-left: 1.4rem; font: .9rem/1.6 system-ui, sans-serif; max-width: 70ch; }
 .quake-country-deadliest strong { color: #b82936; }

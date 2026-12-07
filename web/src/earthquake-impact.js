@@ -81,8 +81,8 @@ export function createDamageVsDeaths({ earthquakes }) {
   const callout = el("div", null, section, "quake-impact-callout");
   const figure = el("p", null, callout, "quake-impact-figure");
   el("strong", `${d3.format(",.0f")(low.perBillion / veryHigh.perBillion)}×`, figure);
-  figure.append(` more deaths per dollar of damage in low- vs. very-high-HDI countries.`);
-  el("p", `Deaths per $1 billion of damage: ${fmt(low.perBillion)} (low HDI) vs. ${fmt(veryHigh.perBillion)} (very high).`, callout, "quake-caption");
+  figure.append(" as many reported deaths per $1 billion in damage.");
+  el("p", `${fmt(low.perBillion)} deaths (Low HDI) vs. ${fmt(veryHigh.perBillion)} deaths (Very High HDI).`, callout, "quake-caption");
 
   return section;
 }
@@ -191,10 +191,9 @@ export function createCountryExplorer({ earthquakes, countryYears }) {
   summary.setAttribute("aria-live", "polite");
   const stat = labelText => { const item = el("div", null, summary); el("dt", labelText, item); return el("dd", null, item); };
   const countValue = stat("Earthquakes recorded");
-  const deadlyValue = stat("With reported deaths");
   const deathsValue = stat("Total reported deaths");
-  const hdiValue = stat("HDI");
   const largestValue = stat("Largest");
+  const hdiValue = stat("HDI");
 
   const W = 760, panelH = 110, gap = 48;
   const m = { top: 22, right: 12, bottom: 26, left: 52 };
@@ -240,11 +239,15 @@ export function createCountryExplorer({ earthquakes, countryYears }) {
       .sort((a, b) => a.year - b.year);
 
     countValue.textContent = fmt(rows.length);
-    deadlyValue.textContent = fmt(withDeaths.length);
     deathsValue.textContent = fmt(d3.sum(withDeaths, d => d.deaths));
-    hdiValue.textContent = hdiRows.length
-      ? `${d3.format(".3f")(hdiRows[0].hdi)} (${hdiRows[0].year}) → ${d3.format(".3f")(hdiRows.at(-1).hdi)} (${hdiRows.at(-1).year})`
-      : "Unavailable";
+    hdiValue.replaceChildren();
+    const hdiEndpoints = hdiRows.length > 1 ? [hdiRows[0], hdiRows.at(-1)] : hdiRows;
+    for (const { year, hdi } of hdiEndpoints) {
+      const line = el("span", null, hdiValue, "quake-country-hdi-reading");
+      el("span", String(year), line, "quake-country-hdi-year");
+      el("span", d3.format(".3f")(hdi), line);
+    }
+    if (!hdiEndpoints.length) hdiValue.textContent = "Unavailable";
     largestValue.textContent = largest ? `M${d3.format(".1f")(largest.mag)}, ${largest.year}` : "Unknown";
 
     const yCount = d3.scaleLinear().domain([0, d3.max(perYear.values(), v => v.count) || 1]).nice()
