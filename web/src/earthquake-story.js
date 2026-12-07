@@ -40,16 +40,16 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     counters.push({ section: section.node(), display, value, format });
   }
 
-  statistic("quake-deaths", "The highest reported death toll from a single earthquake",
+  statistic("quake-deaths", "The Highest Reported Death Toll from a Single Earthquake",
     deadliest, deadliest?.deaths, whole);
-  statistic("quake-damage", "The highest reported damage from a single earthquake",
+  statistic("quake-damage", "The Highest Reported Damage from a Single Earthquake",
     costliest, costliest?.damage_musd * 1e6, dollars);
 
   const largest = d3.greatest(events.filter(event => valid(event.mag)), (a, b) =>
     d3.ascending(a.mag, b.mag) ||
     d3.ascending(valid(a.deaths) ? a.deaths : -1, valid(b.deaths) ? b.deaths : -1));
   const epicenter = scene("quake-epicenter");
-  epicenter.append("h2").text("The strongest recorded earthquake");
+  epicenter.append("h2").text("The Strongest Recorded Earthquake");
   if (largest) {
     epicenter.append("p").attr("class", "quake-caption").text(label(largest));
     epicenter.append("p").attr("class", "quake-caption")
@@ -125,7 +125,7 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
   }
 
   const impact = scene("quake-impact");
-  impact.append("h2").text("How much do death tolls vary at similar magnitudes?");
+  impact.append("h2").text("How Much Do Death Tolls Vary at Similar Magnitudes?");
   const impactPoints = events.filter(event => valid(event.mag) && event.mag >= 0 &&
     valid(event.deaths) && event.deaths > 0).slice()
     .sort((a, b) => d3.ascending(a.year, b.year) ||
@@ -192,23 +192,25 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
   const groups = d3.group(events.filter(event => event.iso3), event => event.iso3);
   const busiest = d3.greatest(groups, ([, rows]) => rows.length);
   let drawTrend;
-  let trendLength = 0;
   let trendStarted = false;
   let trendTween;
+  let trendControls;
 
-  // Draw the line over time (not scroll), so every country animates the same way.
+  // The line draws over time (not scroll), so every country animates the same way.
+  // The tween loops: after a short hold on the finished line it draws again.
+  // Play/pause and the scrubber both drive it.
+  function syncTrendControls() {
+    if (!trendControls) return;
+    const { toggle, scrub } = trendControls;
+    const progress = trendTween?.progress() ?? 1;
+    toggle.text(trendTween && !trendTween.paused() ? "❚❚ Pause" : "▶ Play");
+    scrub.property("value", Math.round(progress * 1000));
+  }
+
   function playTrend() {
-    trendTween?.kill();
-    if (!drawTrend) return;
-    if (reducedMotion.matches) { drawTrend(1); return; }
-    const state = { progress: 0 };
-    drawTrend(0);
-    trendTween = gsap.to(state, {
-      progress: 1,
-      duration: Math.min(4, Math.max(1.5, trendLength * 0.15)),
-      ease: "power1.inOut",
-      onUpdate: () => drawTrend(state.progress)
-    });
+    if (!trendTween) return;
+    trendTween.restart();
+    syncTrendControls();
   }
 
   function countryName(iso3, rows) {
@@ -237,22 +239,41 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     select.selectAll("option").data(choices).join("option")
       .attr("value", choice => choice.iso3).text(choice => choice.name);
     select.property("value", busiest[0]);
+    const controlRow = comparison.append("div").attr("class", "quake-playback quake-trend-controls");
+    const toggle = controlRow.append("button").attr("type", "button");
+    const scrub = comparison.append("input").attr("type", "range").attr("class", "quake-time-slider quake-trend-scrub")
+      .attr("min", 0).attr("max", 1000).attr("step", 1).attr("aria-label", "Animation progress");
+    trendControls = { toggle, scrub };
+    toggle.on("click", () => {
+      if (!trendTween) return;
+      trendStarted = true;
+      trendTween.paused(!trendTween.paused());
+      syncTrendControls();
+    });
+    scrub.on("input", event => {
+      if (!trendTween) return;
+      trendStarted = true;
+      trendTween.pause().progress(event.target.value / 1000);
+      syncTrendControls();
+    });
     const chart = comparison.append("div").attr("class", "quake-trend-chart");
 
     function renderTrend(iso3) {
       const rows = groups.get(iso3);
       const country = countryName(iso3, rows);
-      heading.text(country + " over time");
+      heading.text(country + " over Time");
       intro.text(iso3 === busiest[0]
         ? `${country} has the most earthquake entries in our dataset (${whole(rows.length)}). Choose another country to compare.`
         : `${country} has ${whole(rows.length)} earthquake entries in our dataset.`);
       chart.selectAll("*").remove();
       trendTween?.kill();
+      trendTween = null;
       drawTrend = null;
       const points = trendPoints(iso3, rows);
 
       if (points.length < 2) {
         chart.append("p").text("There are too few years with both GDP and reported deaths to draw a trend.");
+        syncTrendControls();
         return;
       }
       const x = d3.scaleLinear().domain(d3.extent(points, point => point.gdp)).nice().range([88, 680]);
@@ -303,16 +324,30 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
           .text(point.year);
         yearLabel.text(`${point.year} · One point per year with GDP and reported deaths`);
       };
-      trendLength = points.length;
+      const state = { progress: 0 };
+      trendTween = gsap.to(state, {
+        progress: 1,
+        duration: Math.min(6, Math.max(2.5, points.length * 0.3)),
+        ease: "none",
+        paused: true,
+        repeat: -1,
+        repeatDelay: 1.5,
+        onUpdate: () => { drawTrend(state.progress); syncTrendControls(); }
+      });
       // Before the reader reaches the chart, wait at the start; afterwards, replay for each country.
-      if (trendStarted) playTrend();
-      else if (!reducedMotion.matches) drawTrend(0);
+      // With reduced motion, show the finished line; the controls still play it on request.
+      if (trendStarted && !reducedMotion.matches) playTrend();
+      else {
+        trendTween.progress(trendStarted || reducedMotion.matches ? 1 : 0);
+        drawTrend(state.progress);
+      }
+      syncTrendControls();
     }
 
     select.on("change", event => renderTrend(event.target.value));
     renderTrend(busiest[0]);
   } else {
-    comparison.append("h2").text("Country records are unavailable.");
+    comparison.append("h2").text("Country Records Are Unavailable.");
   }
 
   // "One country over time" belongs in the development chapter, so the page places it there.

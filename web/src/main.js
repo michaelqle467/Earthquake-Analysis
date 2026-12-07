@@ -3,6 +3,8 @@ import "./earthquake-story.css";
 import earthquakesUrl from "../../data/earthquakes_master.csv?url";
 import countryYearUrl from "../../data/country_year.csv?url";
 import bordersUrl from "../../data/countries.geojson?url";
+// Only the magnitude histogram uses these: the rest of the story keeps to the M5.5+ catalog.
+import smallQuakesUrl from "../../data/earthquakes_below_m5.5.csv?url";
 
 const app = document.querySelector("#app");
 
@@ -29,9 +31,9 @@ function element(tag, className, text) {
   return node;
 }
 
-function createAboutProject() {
+function createAboutProject(revealSequence) {
   const section = element("section", "quake-story quake-scene quake-about");
-  const heading = element("h2", null, "About the project");
+  const heading = element("h2", null, "About the Project");
   heading.id = "quake-about-title";
   section.setAttribute("aria-labelledby", heading.id);
 
@@ -45,7 +47,7 @@ function createAboutProject() {
   overview.append(question);
   const goal = element("p", "quake-caption");
   goal.append(element("strong", null, "Goal"), document.createTextNode(
-    "Build an interactive visualization exploring inequality in the human impact of earthquakes worldwide. Users can explore earthquakes on a map."
+    "Build an interactive visualization exploring inequality in the human impact of earthquakes worldwide."
   ));
   overview.append(goal);
   overview.append(element("p", "quake-caption",
@@ -69,14 +71,14 @@ function createAboutProject() {
   }
   const credits = element("div", "quake-about-credits");
   const dataSources = element("div");
-  dataSources.append(element("h3", null, "Data sources"), sources);
+  dataSources.append(element("h3", null, "Data Sources"), sources);
   const projectCredits = element("div");
   projectCredits.append(
-    element("h3", null, "Built with"),
+    element("h3", null, "Built With"),
     element("p", "quake-caption", "The website uses JavaScript, HTML, and CSS. D3.js powers the visualizations, GSAP handles scroll animations, and Vite builds the site. Python prepares the datasets.")
   );
 
-  const teamHeading = element("h3", null, "Project team");
+  const teamHeading = element("h3", null, "Project Team");
   const course = element("p", "quake-caption",
     "UC Berkeley MIDS · DATASCI 209: Data Visualization · Instructor: Andrew Reagan");
   const team = element("ul", "quake-caption quake-about-team");
@@ -97,6 +99,7 @@ function createAboutProject() {
   credits.append(dataSources, projectCredits);
   content.append(heading, overview, credits);
   section.append(content);
+  revealSequence(overview, [...overview.children, dataSources, projectCredits]);
   return section;
 }
 
@@ -114,9 +117,9 @@ function createChapter(name, index) {
   return section;
 }
 const chapters = [
-  "The human cost",
-  "The earthquakes themselves",
-  "How development changes the outcome"
+  "The Human Cost",
+  "The Earthquakes Themselves",
+  "How Development Changes the Outcome"
 ].map(createChapter);
 
 const opening = element("article", "quake-story");
@@ -126,7 +129,7 @@ startLink.href = "#chapter-1";
 const titleText = element("div", "quake-title-text");
 titleText.append(
   element("h1", null, "Where an Earthquake Hits Decides Its Tragedy"),
-  element("p", "quake-title-sub", "Earthquakes and human development, 1990–2023"),
+  element("p", "quake-title-sub", "Earthquakes and Human Development, 1990–2023"),
   element("p", "quake-caption quake-title-team", "Nyle Arora, Emily Mader, Michael Le, Nolan Nguyen-Tran"),
   startLink
 );
@@ -198,7 +201,7 @@ async function loadStory() {
     const mapStatus = element("p", "quake-load-status", "Preparing the map…");
     mapStatus.setAttribute("role", "status");
     panel.append(
-      element("h2", null, "A timelapse of earthquakes, 1990–2023"),
+      element("h2", null, "A Timelapse of Earthquakes, 1990–2023"),
       mapStatus
     );
 
@@ -216,7 +219,8 @@ async function loadStory() {
         const [
           { createTimelapse }, { createHDIIntro }, { createHDIComparison }, { createMagnitudeFilter },
           { createYearlyPattern, createDepthImpact }, { createQuakePair },
-          { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer }
+          { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer }, { revealSequence },
+          smallQuakes
         ] = await Promise.all([
           import("./timelapse.js"),
           import("./hdi-intro.js"),
@@ -224,23 +228,26 @@ async function loadStory() {
           import("./magnitude-filter.js"),
           import("./earthquake-basics.js"),
           import("./quake-pair.js"),
-          import("./earthquake-impact.js")
+          import("./earthquake-impact.js"),
+          import("./scroll-reveal.js"),
+          import("d3").then(d3 => d3.csv(smallQuakesUrl, d3.autoType)).catch(() => [])
         ]);
         if (disposed) return;
         timelapse = createTimelapse({ earthquakes, countryYears, borders });
         const intro = createHDIIntro({ countryYears, earthquakes });
         const comparison = createHDIComparison({
           earthquakes,
-          onSelectEvent: event => timelapse.selectEvent(event)
+          onSelectEvent: event => timelapse.selectEvent(event),
+          onClearEvent: () => timelapse.clearSelection()
         });
         mapStatus.replaceWith(timelapse.element);
         panel.after(
-          createMagnitudeFilter({ earthquakes }), createYearlyPattern({ earthquakes }),
+          createMagnitudeFilter({ earthquakes: [...smallQuakes, ...earthquakes] }), createYearlyPattern({ earthquakes }),
           createDepthImpact({ earthquakes }),
           chapters[2], intro, createQuakePair({ earthquakes, borders }), comparison,
           createDamageVsDeaths({ earthquakes }),
           createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
-          createCountryExplorer({ earthquakes, countryYears }), createAboutProject());
+          createCountryExplorer({ earthquakes, countryYears }), createAboutProject(revealSequence));
         // Section 05 was placed after the story's scroll triggers were set up.
         story.placed();
         if (location.hash === "#hdi-comparison-chart") {

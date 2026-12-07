@@ -25,6 +25,8 @@
   outline-offset: 3px;
 }
 
+.quake-magnitude-filter-title { margin: 1rem 0 .25rem; font: 600 1rem/1.35 system-ui, sans-serif; color: #1d2833; }
+
 .quake-magnitude-filter-chart,
 .quake-magnitude-filter-context { display: block; width: min(100%, 760px); overflow: visible; }
 .quake-magnitude-filter-context { margin-top: .5rem; }

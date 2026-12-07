@@ -1,7 +1,8 @@
 // Two explainer sections that help readers interpret the rest of the story:
 // 10 — large earthquakes are steady year to year, deaths are not;
-// 11 — why depth and tsunamis change the human toll.
+// 11 — why depth changes the human toll.
 import * as d3 from "d3";
+import { scrollRevealBars } from "./scroll-reveal.js";
 import "./earthquake-basics.css";
 
 const fmt = d3.format(",.0f");
@@ -56,7 +57,7 @@ const YEARS = d3.range(1990, 2024);
 const LARGE = 5.5; // magnitude threshold with consistent coverage in every year
 
 export function createYearlyPattern({ earthquakes }) {
-  const section = sectionShell("Are earthquakes becoming more common?",
+  const section = sectionShell("Are Earthquakes Becoming More Common?",
     "quake-yearly-title", "quake-yearly");
 
   const events = earthquakes.filter(inPeriod);
@@ -157,6 +158,8 @@ export function createYearlyPattern({ earthquakes }) {
     .on("pointerleave blur", () => show(null));
   show(null);
 
+  scrollRevealBars(svg.node(), columns.selectAll(".quake-yearly-count, .quake-yearly-deaths").nodes(),
+    "Y", svg.selectAll(".quake-yearly-callout").nodes());
   return section;
 }
 
@@ -171,41 +174,28 @@ const depthBands = [
 ];
 
 export function createDepthImpact({ earthquakes }) {
-  const section = sectionShell("Why depth and water matter",
+  const section = sectionShell("Why Depth Matters",
     "quake-depth-impact-title", "quake-depth-impact");
-  el("p", "Same magnitude, different depth.", section, "quake-caption quake-basics-intro");
 
   const events = earthquakes.filter(d => inPeriod(d) && Number.isFinite(d.depth) && d.depth >= 0);
 
   const controls = el("div", null, section, "quake-depth-controls");
-  const metricGroup = el("div", null, controls, "quake-depth-metric");
-  metricGroup.setAttribute("role", "group");
-  metricGroup.setAttribute("aria-label", "Measure");
-  const metrics = [
-    { key: "share", label: "Share with reported deaths" },
-    { key: "deaths", label: "Total reported deaths" }
-  ];
-  let metric = "share";
-  const metricButtons = metrics.map(({ key, label }) => {
-    const button = el("button", label, metricGroup);
-    button.type = "button";
-    button.onclick = () => { metric = key; render(); };
-    return { key, button };
-  });
   const sameSize = el("label", null, controls, "quake-depth-same-size");
   const sameSizeBox = el("input", null, sameSize);
   sameSizeBox.type = "checkbox";
-  sameSize.append(" Only compare magnitude 6–7 earthquakes");
+  sameSize.append(" Only compare earthquakes of the same size (magnitude 6–7)");
   sameSizeBox.onchange = () => render();
 
   const updateBars = barList(section, depthBands.map(band => ({ name: band.name, sub: band.label })),
-    "Earthquakes by depth");
-
-  const finding = el("p", null, section, "quake-depth-finding");
-  finding.setAttribute("aria-live", "polite");
+    "Earthquakes that killed at least one person, by depth");
+  // Column headings, so each number says what it counts.
+  const head = el("div", null, null, "quake-bar-row quake-bar-head");
+  head.setAttribute("aria-hidden", "true");
+  el("span", "Depth", head, "quake-bar-label");
+  el("span", "Earthquakes that killed at least one person", head);
+  section.lastElementChild.prepend(head);
 
   function render() {
-    for (const { key, button } of metricButtons) button.setAttribute("aria-pressed", String(key === metric));
     const pool = sameSizeBox.checked ? events.filter(d => Number.isFinite(d.mag) && d.mag >= 6 && d.mag < 7) : events;
     const stats = depthBands.map(band => {
       const rows = pool.filter(d => d.depth >= band.lower && d.depth < band.upper);
@@ -218,33 +208,17 @@ export function createDepthImpact({ earthquakes }) {
         deaths: d3.sum(rows, d => Number.isFinite(d.deaths) ? d.deaths : 0)
       };
     });
-    const value = s => metric === "share" ? s.share : s.deaths;
-    const max = d3.max(stats, value) || 1;
+    // Each bar is the share of that band's earthquakes with at least one reported death.
+    const max = d3.max(stats, s => s.share) || 1;
     updateBars(stats.map(s => ({
-      fraction: value(s) / max,
-      text: metric === "share" ? `${pct(s.share)} (${fmt(s.deadly)} of ${fmt(s.total)})` : `${fmt(s.deaths)} deaths`,
+      fraction: s.share / max,
+      text: `${fmt(s.deadly)} of ${fmt(s.total)} (${pct(s.share)})`,
       title: `${s.band.name} (${s.band.label}): ${fmt(s.total)} earthquakes, ${fmt(s.deadly)} with reported deaths, ${fmt(s.deaths)} reported deaths`
     })));
-
-    const [shallow, , , deep] = stats;
-    const deepText = deep.deadly ? `${pct(deep.share)} of deep ones` : `none of the ${fmt(deep.total)} deep ones`;
-    finding.textContent = sameSizeBox.checked
-      ? `At M6–7: ${pct(shallow.share)} of very shallow quakes were deadly vs. ${deepText}.`
-      : `${pct(shallow.share)} of very shallow quakes were deadly vs. ${deepText}.`;
   }
   render();
-
-  // Tsunami callout, computed from the data.
-  const all = earthquakes.filter(inPeriod);
-  const isTsunami = d => d.tsunami === true || d.tsunami === "True" || d.tsunami === 1;
-  const tsunamis = all.filter(isTsunami);
-  const allDeaths = d3.sum(all, d => Number.isFinite(d.deaths) ? d.deaths : 0);
-  const tsunamiDeaths = d3.sum(tsunamis, d => Number.isFinite(d.deaths) ? d.deaths : 0);
-  const callout = el("div", null, section, "quake-tsunami-callout");
-  el("p", "When the sea floor moves", callout, "quake-kicker");
-  const big = el("p", null, callout, "quake-tsunami-figure");
-  el("strong", pct(tsunamiDeaths / (allDeaths || 1)), big);
-  big.append(` of reported deaths came from the ${pct(tsunamis.length / (all.length || 1))} of earthquakes that triggered a tsunami.`);
+  const chart = section.querySelector(".quake-bar-list");
+  scrollRevealBars(chart, chart.querySelectorAll(".quake-bar-fill"), "X");
 
   return section;
 }

@@ -2,6 +2,7 @@
 
 Outputs (see data/README.md for details):
 - data/earthquakes_master.csv: one row per M5.5+ earthquake (USGS, plus NCEI events USGS doesn't have)
+- data/earthquakes_below_m5.5.csv: the NCEI events below M5.5, same columns, for the magnitude histogram only
 - data/country_year.csv: one row per country and year, the socioeconomic data joined onto each quake
 - data/countries.geojson: simplified country borders for the web map, keyed by the same iso3 codes
 """
@@ -126,8 +127,8 @@ usgs_quakes = usgs.merge(ncei_matched, on="id", how="left")
 usgs_quakes["source"] = np.where(usgs_quakes["id"].isin(matches["id"]), "both", "usgs")
 
 # NCEI events with no USGS match keep their own coordinates and magnitude.
-# Only those at MIN_MAG or above are kept (unknown magnitude is dropped too).
-ncei_only = ncei[~ncei["ncei_id"].isin(matches["ncei_id"]) & (ncei["mag"] >= MIN_MAG)].copy()
+# Unknown magnitudes are dropped. Those below MIN_MAG are saved to their own file at the end.
+ncei_only = ncei[~ncei["ncei_id"].isin(matches["ncei_id"]) & ncei["mag"].notna()].copy()
 ncei_only["id"] = "ncei_" + ncei_only["ncei_id"].astype(str)
 ncei_only["source"] = "ncei"
 ncei_only = ncei_only.drop(columns="ncei_id")
@@ -252,7 +253,9 @@ joined.loc[unnamed, "country"] = coco.CountryConverter().pandas_convert(
 )
 joined = joined.sort_values("time").reset_index(drop=True)
 
-joined.to_csv(DATA / "earthquakes_master.csv", index=False)
+joined[joined["mag"] >= MIN_MAG].to_csv(DATA / "earthquakes_master.csv", index=False)
+# The magnitude histogram shows these small quakes too; nothing else on the site uses them.
+joined[joined["mag"] < MIN_MAG].to_csv(DATA / "earthquakes_below_m5.5.csv", index=False)
 
 
 # ---------- 10. Save simplified borders for the web map ----------

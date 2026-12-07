@@ -152,6 +152,8 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
   const playButton = button("▶ Play");
   const restartButton = button("Restart");
   const resetButton = button("Reset zoom");
+  const clearButton = button("✕ Clear selection");
+  clearButton.hidden = true;
 
   const returnLink = el("a", "Back to HDI comparison", controls);
   returnLink.href = "#hdi-comparison-chart";
@@ -483,6 +485,7 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
     status.textContent =
       `${fmt(filteredCount())} / ${fmt(visibleCount())} events match filters through this date`;
 
+    clearButton.hidden = !selectedISO3 && !selectedEvent;
     selectionInfo.hidden = !selectedISO3 || Boolean(selectedEvent);
     if (selectionInfo.hidden) return;
 
@@ -804,6 +807,23 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
 
   canvasSelection.call(zoom);
 
+  // Drop the selected earthquake or country, zoom back out, and tell the HDI chart.
+  // The return link stays: it only appears once a reader has jumped here from that chart.
+  function clearSelection() {
+    selectedISO3 = null;
+    selectedEvent = null;
+    showSelectedEvent(null);
+    // Keep "Back to HDI comparison": a reader who came from that chart may still want to go back.
+    canvasSelection.transition().duration(350).call(zoom.transform, d3.zoomIdentity);
+    updateUI();
+    scheduleDraw();
+    document.dispatchEvent(new CustomEvent("quake-map-selection-change"));
+  }
+  clearButton.onclick = clearSelection;
+  root.addEventListener("keydown", event => {
+    if (event.key === "Escape" && (selectedISO3 || selectedEvent)) clearSelection();
+  });
+
   resetButton.onclick = () => {
     canvasSelection.transition()
       .duration(350)
@@ -972,6 +992,8 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
       showSelectedEvent(selectedEvent);
       updateUI();
       scheduleDraw();
+      // A map click replaces any earthquake chosen from the HDI chart.
+      document.dispatchEvent(new CustomEvent("quake-map-selection-change"));
 
     });
 
@@ -980,7 +1002,7 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
 
   root.style.cssText = "font-family:system-ui,sans-serif;color:#243949;width:100%";
   controls.className = "quake-playback";
-  for (const control of [playButton, restartButton, resetButton]) {
+  for (const control of [playButton, restartButton, resetButton, clearButton]) {
     control.style.cssText = "";
     control.type = "button";
   }
@@ -1006,6 +1028,7 @@ export function createTimelapse({earthquakes, countryYears, borders}) {
   document.addEventListener("visibilitychange", syncPlayback);
   return {
     element: root,
+    clearSelection,
     selectEvent(event) {
       shouldResume = false;
       pause();

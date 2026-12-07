@@ -39,7 +39,7 @@
 .quake-yearly-year:focus-visible .quake-yearly-hit { stroke: var(--quake-control-focus); stroke-width: 2; }
 .quake-yearly-callout { font: 600 11px system-ui, sans-serif; fill: #1d2833; pointer-events: none; paint-order: stroke; stroke: #faf7ef; stroke-width: 3px; stroke-linejoin: round; }
 
-/* 11 — depth and tsunamis */
+/* Depth */
 .quake-depth-controls {
   display: flex;
   flex-wrap: wrap;
@@ -48,7 +48,6 @@
   margin: 1.5rem 0 .75rem;
   font: 500 .85rem/1.5 system-ui, sans-serif;
 }
-.quake-depth-metric { display: flex; flex-wrap: wrap; gap: .35rem; }
 .quake-depth-same-size input { accent-color: #426c85; }
 /* HTML bar lists (sections 11 and 13): text stays full size on any screen. */
 .quake-bar-list {
@@ -78,28 +77,17 @@
   background: #426c85;
   transition: width .4s ease-out;
 }
+.quake-bar-head { font-size: .75rem; font-weight: 600; color: #53616a; }
 .quake-bar-value { flex: none; font-weight: 600; color: #243949; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @container (max-width: 30rem) {
   .quake-bar-row { grid-template-columns: minmax(0, 1fr); }
   .quake-bar-label { text-align: left; }
   .quake-bar-name, .quake-bar-sub { display: inline; }
   .quake-bar-sub { margin-left: .4rem; }
+  .quake-bar-head .quake-bar-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .quake-bar-fill { transition: none; } }
 .quake-depth-finding { max-width: 62ch; margin: .75rem 0 .25rem; font: 500 1rem/1.5 system-ui, sans-serif; }
-
-.quake-tsunami-callout {
-  width: min(100%, 760px);
-  margin: 2rem 0 0;
-  padding: 1.25rem 1.5rem;
-  background: #1d2833;
-  color: #f4efe5;
-  box-sizing: border-box;
-}
-.quake-tsunami-callout .quake-kicker { margin: 0 0 .5rem; color: #a8b7c8; }
-.quake-tsunami-figure { margin: 0 0 .75rem; font: 500 1.1rem/1.5 system-ui, sans-serif; max-width: 55ch; }
-.quake-tsunami-figure strong { display: block; font: 600 2.5rem/1.1 Georgia, serif; color: #b9d7f2; }
-.quake-tsunami-callout .quake-caption { margin: 0; color: #c9d1da; max-width: 62ch; }
 
 .quake-yearly-callout-year { font-weight: 500; fill: #53616a; }
 
