@@ -13,7 +13,7 @@
 .quake-pair-map svg { display: block; width: 100%; border: 1px solid #c2d0da; }
 .quake-pair-water { fill: #e3ebf0; }
 .quake-pair-land { fill: #becdd7; stroke: #f5f6f6; stroke-width: 1; }
-.quake-pair-deaths circle { fill: #b82936; fill-opacity: .3; }
+.quake-pair-distance { stroke: #1d2833; stroke-width: 1.5; stroke-dasharray: 4 3; }
 .quake-pair-city { fill: #1d2833; }
 .quake-pair-epicenter { fill: #fff; stroke: #1d2833; stroke-width: 2; }
 .quake-pair-map-label,

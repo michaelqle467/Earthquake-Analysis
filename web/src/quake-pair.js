@@ -6,8 +6,7 @@ import "./quake-pair.css";
 
 const PX_PER_KM = 2.6; // both maps use this scale, so distances and spreads compare directly
 const EARTH_RADIUS_KM = 6371;
-const DEATHS_PER_DOT = 10;
-const SPREAD_KM = 6; // same spread on both maps, so only the number of dots differs
+const SPREAD_KM = 15; // same spread on both maps, so only the number of dots differs
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 const QUAKES = [
@@ -57,15 +56,35 @@ function drawMap(parent, quake, event, borders, seed) {
     if (d) svg("path", { class: "quake-pair-land", d }, map);
   }
 
+  // One dot per death. Drawn on a canvas (31,000 SVG circles would be slow), then placed
+  // under the line and labels so those stay readable.
   const [ex, ey] = projection(epicenter);
   const random = d3.randomNormal.source(d3.randomLcg(seed))(0, SPREAD_KM * PX_PER_KM);
-  const deaths = svg("g", { class: "quake-pair-deaths" }, map);
-  for (let i = 0; i < Math.round(event.deaths / DEATHS_PER_DOT); i++) {
-    svg("circle", { cx: ex + random(), cy: ey + random(), r: 1.8 }, deaths);
+  const density = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = width * density;
+  canvas.height = height * density;
+  const context = canvas.getContext("2d");
+  context.scale(density, density);
+  context.fillStyle = "rgba(184, 41, 54, .4)";
+  for (let i = 0; i < Math.round(event.deaths); i++) {
+    context.beginPath();
+    context.arc(ex + random(), ey + random(), 1.3, 0, 2 * Math.PI);
+    context.fill();
   }
+  svg("image", { href: canvas.toDataURL(), width, height }, map);
 
   const [cx, cy] = projection(quake.cityAt);
   const right = cx >= ex;
+  const km = d3.geoDistance(epicenter, quake.cityAt) * EARTH_RADIUS_KM;
+  const length = Math.hypot(cx - ex, cy - ey) || 1;
+  const [nx, ny] = [(ey - cy) / length, (cx - ex) / length]; // perpendicular to the line
+  svg("line", { class: "quake-pair-distance", x1: ex, y1: ey, x2: cx, y2: cy }, map);
+  const distance = svg("text", {
+    class: "quake-pair-map-label", x: (ex + cx) / 2 + nx * 12, y: (ey + cy) / 2 + ny * 12 + 4
+  }, map);
+  distance.style.textAnchor = Math.abs(nx) < .35 ? "middle" : nx > 0 ? "start" : "end";
+  distance.textContent = Math.round(km) + " km";
   svg("rect", { class: "quake-pair-city", x: cx - 4, y: cy - 4, width: 8, height: 8 }, map);
   const cityLabel = svg("text", { class: "quake-pair-map-label", x: cx + (right ? 9 : -9), y: cy + 4 }, map);
   cityLabel.style.textAnchor = right ? "start" : "end";
@@ -76,7 +95,7 @@ function drawMap(parent, quake, event, borders, seed) {
   const tip = el("div", `n = ${whole(event.deaths)} deaths`, figure, "quake-pair-tip");
   tip.hidden = true;
   const hit = svg("circle", {
-    class: "quake-pair-hit", cx: ex, cy: ey, r: Math.max(20, 3 * SPREAD_KM * PX_PER_KM),
+    class: "quake-pair-hit", cx: ex, cy: ey, r: 2 * SPREAD_KM * PX_PER_KM,
     tabindex: 0, "aria-label": `${whole(event.deaths)} deaths`
   }, map);
   function showTip(x, y) {
@@ -127,7 +146,7 @@ export function createQuakePair({ earthquakes, borders }) {
 
   const legend = el("div", null, section, "quake-pair-legend");
   for (const [mark, text] of [
-    ["quake-pair-key-death", `Deaths · 1 dot = ${DEATHS_PER_DOT}, placed at random`],
+    ["quake-pair-key-death", "Deaths (placed at random)"],
     ["quake-pair-key-epicenter", "Epicenter"],
     ["quake-pair-key-city", "City"]
   ]) {
