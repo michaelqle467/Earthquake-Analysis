@@ -1,0 +1,88 @@
+/* Shared section frame, controls and bar styles come from earthquake-basics.css. */
+
+/* 12 — money versus lives: a two-sided HTML bar chart */
+.quake-butterfly {
+  container-type: inline-size;
+  display: grid;
+  gap: .55rem;
+  width: min(100%, 760px);
+  margin-top: 1.5rem;
+  font: .85rem/1.35 system-ui, sans-serif;
+}
+.quake-butterfly-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: .2rem .6rem;
+}
+.quake-butterfly-head { font-weight: 600; font-size: .8rem; }
+.quake-butterfly-head.is-deaths { color: #b82936; text-align: right; }
+.quake-butterfly-head.is-damage { color: #426c85; }
+.quake-butterfly-label { font-weight: 650; text-align: center; }
+.quake-butterfly-side { display: flex; align-items: center; gap: .45rem; min-height: 1.75rem; }
+.quake-butterfly-side.is-deaths { flex-direction: row-reverse; --reserve: 4.5rem; }
+.quake-butterfly-side.is-damage { --reserve: 6.75rem; }
+.quake-butterfly-bar {
+  --f: 0;
+  flex: none;
+  height: 1.75rem;
+  width: calc(var(--f) * (100% - var(--reserve)));
+  transition: width .9s cubic-bezier(.33, 1, .68, 1);
+}
+.is-deaths > .quake-butterfly-bar { background: #b82936; }
+.is-damage > .quake-butterfly-bar { background: #426c85; }
+.quake-butterfly.is-instant .quake-butterfly-bar { transition: none; }
+.quake-butterfly-value { flex: none; font-weight: 600; color: #243949; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.quake-butterfly-unit { display: none; font-weight: 500; color: #53616a; }
+/* Narrow: stack each group as a label with a deaths bar and a damage bar below. */
+@container (max-width: 34rem) {
+  .quake-butterfly-heads { display: none; }
+  .quake-butterfly-row { grid-template-columns: minmax(0, 1fr); gap: .25rem; padding-bottom: .35rem; }
+  .quake-butterfly-label { text-align: left; order: -1; }
+  .quake-butterfly-side.is-deaths { flex-direction: row; }
+  .quake-butterfly-side.is-deaths { --reserve: 8.5rem; }
+  .quake-butterfly-side.is-damage { --reserve: 10.5rem; }
+  .quake-butterfly-unit { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) { .quake-butterfly-bar { transition: none; } }
+
+.quake-impact-callout {
+  width: min(100%, 760px);
+  margin: 1.75rem 0 0;
+  padding: 1.25rem 1.5rem;
+  background: #1d2833;
+  color: #f4efe5;
+  box-sizing: border-box;
+}
+.quake-impact-figure { margin: 0 0 .75rem; font: 500 1.1rem/1.5 system-ui, sans-serif; max-width: 55ch; }
+.quake-impact-figure strong { display: block; font: 600 2.5rem/1.1 Georgia, serif; color: #ff9a6b; }
+.quake-impact-callout .quake-caption { margin: 0; color: #c9d1da; max-width: 62ch; }
+
+/* 14 — country explorer */
+.quake-country-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1rem;
+  margin: 1.5rem 0 .25rem;
+  font: 500 .85rem/1.5 system-ui, sans-serif;
+}
+.quake-country-picker label { display: inline-flex; align-items: center; gap: .5rem; font-weight: 650; }
+.quake-country-picker input {
+  font: 500 .95rem/1.4 system-ui, sans-serif;
+  color: #1d2833;
+  background: #fff;
+  border: 1px solid var(--quake-control-border);
+  border-radius: var(--quake-control-radius);
+  padding: .35rem .6rem;
+  width: 14rem;
+  max-width: 100%;
+}
+.quake-country-quick { display: flex; flex-wrap: wrap; gap: .35rem; }
+.quake-country-message { flex-basis: 100%; margin: 0; color: #b82936; }
+.quake-country-message:empty { display: none; }
+.quake-country-stats { margin-bottom: 1.25rem; }
+.quake-country-list-heading { margin: 1.25rem 0 .5rem; font: 600 1.15rem/1.25 Georgia, serif; }
+.quake-country-deadliest { margin: 0; padding-left: 1.4rem; font: .9rem/1.6 system-ui, sans-serif; max-width: 70ch; }
+.quake-country-deadliest strong { color: #b82936; }
+.quake-country-deadliest .is-empty { list-style: none; margin-left: -1.4rem; color: #53616a; }

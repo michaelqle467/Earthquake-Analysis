@@ -1,23 +1,8 @@
-:root {
-  /* Dark, cool grayish brown page: serious tone for a project about deaths.
-     Charts stay on white cards, so the data colors aren't affected. */
-  --page: #3c3633;
-  --page-text: #e9e4df;
-}
-
 body {
   max-width: 1000px;
   margin: 0 auto;
-  padding: 0 16px 40px;
+  padding: 24px 16px;
   font-family: system-ui, sans-serif;
   color: #222;
-  background: var(--page);
-}
-
-h1 {
-  margin: 0;
-  padding: 34px 0 6px;
-  color: #fff;
-  font-size: 32px;
-  letter-spacing: -0.01em;
+  background: #fff;
 }

@@ -1,0 +1,130 @@
+.quake-basics { border-top: 1px solid var(--quake-rule); min-height: auto; }
+.quake-basics-intro { margin: 0; max-width: 62ch; text-wrap: pretty; }
+.quake-basics button {
+  font: 500 .85rem/1.5 system-ui, sans-serif;
+  color: #243949;
+  background: transparent;
+  border: 1px solid var(--quake-control-border);
+  border-radius: var(--quake-control-radius);
+  padding: .25rem .6rem;
+  cursor: pointer;
+}
+.quake-basics button:hover,
+.quake-basics button[aria-pressed="true"] { background: var(--quake-control-active); }
+.quake-basics button[aria-pressed="true"] { border-color: #426c85; }
+.quake-basics :is(button, input):focus-visible {
+  outline: 2px solid var(--quake-control-focus);
+  outline-offset: 3px;
+}
+
+/* 10 — year by year */
+.quake-yearly-readout {
+  max-width: 62ch;
+  min-height: 3em;
+  margin: 1.5rem 0 .5rem;
+  font: 500 1.05rem/1.5 system-ui, sans-serif;
+  color: #1d2833;
+}
+.quake-yearly-chart { display: block; width: min(100%, 760px); overflow: visible; }
+.quake-yearly-chart .tick text { font: 11px system-ui, sans-serif; fill: #53616a; }
+.quake-yearly-grid .tick line { stroke: #e4ded3; }
+.quake-yearly-axis .domain, .quake-yearly-axis .tick line { stroke: #8d9da7; }
+.quake-yearly-panel-title { font: 600 12px system-ui, sans-serif; fill: #1d2833; }
+.quake-yearly-hit { fill: transparent; }
+.quake-yearly-count { fill: #426c85; }
+.quake-yearly-deaths { fill: #b82936; }
+.quake-yearly-year { cursor: pointer; outline: none; }
+.quake-yearly-chart.has-active .quake-yearly-year:not(.is-active) :is(.quake-yearly-count, .quake-yearly-deaths) { opacity: .35; }
+.quake-yearly-year.is-active .quake-yearly-hit { fill: #426c85; fill-opacity: .08; }
+.quake-yearly-year:focus-visible .quake-yearly-hit { stroke: var(--quake-control-focus); stroke-width: 2; }
+.quake-yearly-callout { font: 600 11px system-ui, sans-serif; fill: #1d2833; pointer-events: none; paint-order: stroke; stroke: #faf7ef; stroke-width: 3px; stroke-linejoin: round; }
+.quake-yearly-note { max-width: 62ch; margin: .75rem 0 0; color: #53616a; }
+
+/* 11 — depth and tsunamis */
+.quake-depth-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.5rem;
+  margin: 1.5rem 0 .75rem;
+  font: 500 .85rem/1.5 system-ui, sans-serif;
+}
+.quake-depth-metric { display: flex; flex-wrap: wrap; gap: .35rem; }
+.quake-depth-same-size input { accent-color: #426c85; }
+/* HTML bar lists (sections 11 and 13): text stays full size on any screen. */
+.quake-bar-list {
+  container-type: inline-size;
+  display: grid;
+  gap: .55rem;
+  width: min(100%, 760px);
+  margin: .25rem 0 0;
+  font: .85rem/1.35 system-ui, sans-serif;
+}
+.quake-bar-row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  align-items: center;
+  gap: .2rem .9rem;
+}
+.quake-bar-label { text-align: right; }
+.quake-bar-name { display: block; font-weight: 650; color: #1d2833; }
+.quake-bar-sub { display: block; font-size: .75rem; color: #53616a; }
+.quake-bar-track { display: flex; align-items: center; gap: .5rem; min-height: 1.6rem; }
+.quake-bar-fill {
+  --f: 0;
+  flex: none;
+  height: 1.6rem;
+  min-width: 2px;
+  width: calc(var(--f) * (100% - 10rem));
+  background: #426c85;
+  transition: width .4s ease-out;
+}
+.quake-bar-value { flex: none; font-weight: 600; color: #243949; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@container (max-width: 30rem) {
+  .quake-bar-row { grid-template-columns: minmax(0, 1fr); }
+  .quake-bar-label { text-align: left; }
+  .quake-bar-name, .quake-bar-sub { display: inline; }
+  .quake-bar-sub { margin-left: .4rem; }
+}
+@media (prefers-reduced-motion: reduce) { .quake-bar-fill { transition: none; } }
+.quake-depth-finding { max-width: 62ch; margin: .75rem 0 .25rem; font: 500 1rem/1.5 system-ui, sans-serif; }
+.quake-depth-note { max-width: 62ch; margin: 0; color: #53616a; }
+
+.quake-tsunami-callout {
+  width: min(100%, 760px);
+  margin: 2rem 0 0;
+  padding: 1.25rem 1.5rem;
+  background: #1d2833;
+  color: #f4efe5;
+  box-sizing: border-box;
+}
+.quake-tsunami-callout .quake-kicker { margin: 0 0 .5rem; color: #a8b7c8; }
+.quake-tsunami-figure { margin: 0 0 .75rem; font: 500 1.1rem/1.5 system-ui, sans-serif; max-width: 55ch; }
+.quake-tsunami-figure strong { display: block; font: 600 2.5rem/1.1 Georgia, serif; color: #ff9a6b; }
+.quake-tsunami-callout .quake-caption { margin: 0; color: #c9d1da; max-width: 62ch; }
+
+.quake-basics-lessons { width: min(100%, 760px); margin-top: 2rem; }
+.quake-basics-lessons h3 { margin: 0 0 .75rem; font: 600 1.15rem/1.25 Georgia, serif; }
+.quake-basics-lessons ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem 1.5rem;
+  font: .9rem/1.5 system-ui, sans-serif;
+}
+.quake-basics-lessons li { border-top: 2px solid #426c85; padding-top: .5rem; }
+.quake-basics-lessons strong { display: block; margin-bottom: .2rem; }
+.quake-basics-lessons span { color: #3a4853; }
+.quake-yearly-callout-year { font-weight: 500; fill: #53616a; }
+
+/* Small screens: charts drawn at a fixed design width shrink with the page,
+   so enlarge their text to stay readable (sections 10 and 14; 09 is in magnitude-filter.css). */
+@media (max-width: 600px) {
+  .quake-yearly-chart .tick text { font-size: 22px; }
+  .quake-yearly-panel-title { font-size: 22px; }
+  .quake-yearly-callout { font-size: 19px; }
+  /* The year is already in the readout. */
+  .quake-yearly-callout-year { display: none; }
+}
