@@ -1,0 +1,42 @@
+/* Northridge vs Bam. Map colors match the epicenter map in chapter I. */
+.quake-pair-maps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  width: min(100%, 820px);
+  margin: 1.75rem 0 1.5rem;
+}
+@media (max-width: 640px) { .quake-pair-maps { grid-template-columns: 1fr; } }
+.quake-pair-map { margin: 0; }
+.quake-pair-map h3 { display: flex; align-items: center; gap: .45rem; margin: 0; font: 600 1.15rem/1.3 Georgia, serif; }
+.quake-pair-map .quake-caption { margin: 0 0 .5rem; color: #53616a; }
+.quake-pair-map svg { display: block; width: 100%; border: 1px solid #c2d0da; }
+.quake-pair-map .quake-pair-people { margin: .45rem 0 0; color: #1d2833; }
+.quake-pair-water { fill: #e3ebf0; }
+.quake-pair-land { fill: #becdd7; stroke: #f5f6f6; stroke-width: 1; }
+.quake-pair-distance { stroke: #334957; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.quake-pair-city { fill: #1d2833; }
+.quake-pair-map-label {
+  fill: #1d2833;
+  stroke: #e3ebf0;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 600 12px system-ui, sans-serif;
+}
+.quake-pair-scale path { fill: none; stroke: #334957; stroke-width: 1.5; }
+.quake-pair-scale text { fill: #334957; font: 11px system-ui, sans-serif; }
+
+.quake-pair-swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; flex: none; }
+.quake-pair-legend { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin: 0 0 .75rem; font: 600 .9rem/1.4 system-ui, sans-serif; }
+.quake-pair-legend > span { display: inline-flex; align-items: center; gap: .45rem; }
+
+.quake-pair-plot { display: block; width: min(100%, 820px); overflow: visible; }
+.quake-pair-group { fill: #53616a; font: 600 11px system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+.quake-pair-row-label { fill: #1d2833; font: 600 13px system-ui, sans-serif; }
+.quake-pair-row-note { fill: #53616a; font: 11px system-ui, sans-serif; }
+.quake-pair-grid { stroke: #e4ded3; }
+.quake-pair-axis { stroke: #8d9da7; }
+.quake-pair-tick { fill: #53616a; font: 11px system-ui, sans-serif; text-anchor: middle; }
+.quake-pair-dot { stroke: #faf7ef; stroke-width: 2; }
+.quake-pair-value { fill: #1d2833; font: 600 12px system-ui, sans-serif; }

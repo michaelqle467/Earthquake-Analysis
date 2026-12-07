@@ -207,7 +207,7 @@ async function loadStory() {
       try {
         const [
           { createTimelapse }, { createHDIIntro }, { createHDIComparison }, { createMagnitudeFilter },
-          { createYearlyPattern, createDepthImpact },
+          { createYearlyPattern, createDepthImpact }, { createQuakePair },
           { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer }
         ] = await Promise.all([
           import("./timelapse.js"),
@@ -215,6 +215,7 @@ async function loadStory() {
           import("./hdi-comparison.js"),
           import("./magnitude-filter.js"),
           import("./earthquake-basics.js"),
+          import("./quake-pair.js"),
           import("./earthquake-impact.js")
         ]);
         if (disposed) return;
@@ -227,7 +228,7 @@ async function loadStory() {
         mapStatus.replaceWith(timelapse.element);
         panel.after(
           createMagnitudeFilter({ earthquakes }), createYearlyPattern({ earthquakes }),
-          createDepthImpact({ earthquakes }),
+          createDepthImpact({ earthquakes }), createQuakePair({ earthquakes, borders }),
           chapters[2], intro, comparison, createDamageVsDeaths({ earthquakes }),
           createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
           createCountryExplorer({ earthquakes, countryYears }), createAboutProject());
