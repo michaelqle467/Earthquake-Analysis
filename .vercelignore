@@ -1,4 +1,4 @@
-# Upload only what the website needs: web/, vercel.json, and the three files it reads from data/
+# Upload only what the website needs: web/, vercel.json, and the files it reads from data/
 /*
 !/web
 !/vercel.json
@@ -9,3 +9,4 @@
 !/data/earthquakes_master.csv
 !/data/country_year.csv
 !/data/countries.geojson
+!/data/earthquakes_below_m5.5.csv
