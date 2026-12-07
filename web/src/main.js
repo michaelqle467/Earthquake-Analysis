@@ -1,3 +1,4 @@
+import "@fontsource/anton/latin-400.css";
 import "./earthquake-story.css";
 import earthquakesUrl from "../../data/earthquakes_master.csv?url";
 import countryYearUrl from "../../data/country_year.csv?url";
