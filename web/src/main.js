@@ -156,7 +156,6 @@ async function loadStory() {
     const mapStatus = element("p", "quake-load-status", "Preparing the map…");
     mapStatus.setAttribute("role", "status");
     panel.append(
-      element("p", "quake-kicker", "06 / The global record"),
       element("h2", null, "A timelapse of earthquakes, 1990–2023"),
       mapStatus
     );

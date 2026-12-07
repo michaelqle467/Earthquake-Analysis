@@ -26,9 +26,8 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     return story.append("section").attr("class", "quake-scene " + name);
   }
 
-  function statistic(id, kicker, heading, event, value, format) {
+  function statistic(id, heading, event, value, format) {
     const section = scene("quake-stat").attr("id", id);
-    section.append("p").attr("class", "quake-kicker").text(kicker);
     section.append("h2").text(heading);
     if (!event) {
       section.append("p").text("No reported value is available in the dataset.");
@@ -41,18 +40,18 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     counters.push({ section: section.node(), display, value, format });
   }
 
-  statistic("quake-damage", "01 / Economic loss", "The highest reported damage from a single earthquake",
+  statistic("quake-damage", "The highest reported damage from a single earthquake",
     costliest, costliest?.damage_musd * 1e6, dollars);
-  statistic("quake-deaths", "02 / Lives lost", "The highest reported death toll from a single earthquake",
+  statistic("quake-deaths", "The highest reported death toll from a single earthquake",
     deadliest, deadliest?.deaths, whole);
 
   const largest = d3.greatest(events.filter(event => valid(event.mag)), (a, b) =>
     d3.ascending(a.mag, b.mag) ||
     d3.ascending(valid(a.deaths) ? a.deaths : -1, valid(b.deaths) ? b.deaths : -1));
   const epicenter = scene("quake-epicenter");
-  epicenter.append("p").attr("class", "quake-kicker").text("03 / Highest recorded magnitude");
-  epicenter.append("h2").text(largest ? label(largest) : "Earthquake location");
+  epicenter.append("h2").text("The strongest recorded earthquake");
   if (largest) {
+    epicenter.append("p").attr("class", "quake-caption").text(label(largest));
     epicenter.append("p").attr("class", "quake-caption")
       .text(valid(largest.deaths) ? `${whole(largest.deaths)} reported deaths` : "Death toll unavailable");
     epicenter.append("p").attr("class", "quake-magnitude")
@@ -126,7 +125,6 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
   }
 
   const impact = scene("quake-impact");
-  impact.append("p").attr("class", "quake-kicker").text("04 / Magnitude and human impact");
   impact.append("h2").text("How much do death tolls vary at similar magnitudes?");
   const impactPoints = events.filter(event => valid(event.mag) && event.mag >= 0 &&
     valid(event.deaths) && event.deaths > 0).slice()
@@ -190,7 +188,6 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
   if (!reducedMotion.matches && drawImpact) drawImpact(0);
 
   const comparison = scene("quake-trend");
-  comparison.append("p").attr("class", "quake-kicker").text("05 / One country over time");
   const groups = d3.group(events.filter(event => event.iso3), event => event.iso3);
   const busiest = d3.greatest(groups, ([, rows]) => rows.length);
   let drawTrend;

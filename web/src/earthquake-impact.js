@@ -23,7 +23,7 @@ const money = millions => {
 // 12. Money lost versus lives lost
 // ==================================================
 export function createDamageVsDeaths({ earthquakes }) {
-  const section = sectionShell("12 / Who pays, and how", "Rich countries lose money. Poor countries lose lives.",
+  const section = sectionShell("Rich countries lose money. Poor countries lose lives.",
     "quake-damage-deaths-title", "quake-damage-deaths");
   el("p", "Each earthquake is grouped by its country's HDI in the year it struck. On the left are the people killed; on the right, the reported cost of the damage. The two sides tell opposite stories.", section, "quake-caption quake-basics-intro");
 
@@ -96,7 +96,7 @@ export function createDamageVsDeaths({ earthquakes }) {
 // 13. Deaths per million people
 // ==================================================
 export function createDeathsPerMillion({ earthquakes, countryYears }) {
-  const section = sectionShell("13 / A fairer comparison", "How deadly are earthquakes for the people living there?",
+  const section = sectionShell("How deadly are earthquakes for the people living there?",
     "quake-per-million-title", "quake-per-million");
   el("p", "Totals favor countries with large populations. Dividing deaths by the number of people living in each HDI group gives the average yearly risk for one person.", section, "quake-caption quake-basics-intro");
 
@@ -153,7 +153,7 @@ export function createDeathsPerMillion({ earthquakes, countryYears }) {
 // 14. Country explorer
 // ==================================================
 export function createCountryExplorer({ earthquakes, countryYears }) {
-  const section = sectionShell("14 / Your turn", "Explore a country's earthquake record",
+  const section = sectionShell("Explore a country's earthquake record",
     "quake-country-explorer-title", "quake-country-explorer");
   el("p", "Type or pick a country to see every earthquake recorded there from 1990 to 2023, the deaths reported, and how its development changed.", section, "quake-caption quake-basics-intro");
 

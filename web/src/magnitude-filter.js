@@ -31,7 +31,6 @@ export function createMagnitudeFilter({ earthquakes }) {
 
   const section = el("section", null, null, "quake-story quake-scene quake-magnitude-filter");
   section.setAttribute("aria-labelledby", "quake-magnitude-filter-title");
-  el("p", "09 / Magnitude distribution", section, "quake-kicker");
   el("h2", "How are earthquakes spread across magnitudes?", section).id = "quake-magnitude-filter-title";
   el("p", "Each bar counts the earthquakes recorded from 1990 to 2023 within one whole magnitude, such as 5–6 (5.0 up to but not including 6.0). Drag the handles on the slider below the chart, or slide the whole window, to zoom in on part of the distribution.", section, "quake-caption quake-magnitude-filter-intro");
 

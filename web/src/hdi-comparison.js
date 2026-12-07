@@ -16,7 +16,6 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
   }
   const comparison = el("section");
   comparison.className = "quake-hdi-comparison";
-  el("p", "08 / Comparing development levels", comparison).className = "quake-kicker";
   el("h2", "How do earthquake deaths vary by HDI?", comparison);
   el("p", "Each earthquake is grouped using its country’s HDI in the year it occurred. Select a data point to locate it on the map above.", comparison);
 

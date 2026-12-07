@@ -15,10 +15,9 @@ export function el(tag, text, parent, className) {
   return node;
 }
 
-export function sectionShell(kicker, title, id, className) {
+export function sectionShell(title, id, className) {
   const section = el("section", null, null, `quake-story quake-scene quake-basics ${className}`);
   section.setAttribute("aria-labelledby", id);
-  el("p", kicker, section, "quake-kicker");
   el("h2", title, section).id = id;
   return section;
 }
@@ -57,7 +56,7 @@ const YEARS = d3.range(1990, 2024);
 const LARGE = 5.5; // magnitude threshold with consistent coverage in every year
 
 export function createYearlyPattern({ earthquakes }) {
-  const section = sectionShell("10 / Year by year", "Are earthquakes becoming more common?",
+  const section = sectionShell("Are earthquakes becoming more common?",
     "quake-yearly-title", "quake-yearly");
   el("p", `No. Every year the planet has a similar number of large earthquakes. What changes from year to year is whether one of them strikes where many people live in buildings that cannot withstand it. Hover over or select a year to see its details.`, section, "quake-caption quake-basics-intro");
 
@@ -174,7 +173,7 @@ const depthBands = [
 ];
 
 export function createDepthImpact({ earthquakes }) {
-  const section = sectionShell("11 / Beyond magnitude", "Why depth and water matter",
+  const section = sectionShell("Why depth and water matter",
     "quake-depth-impact-title", "quake-depth-impact");
   el("p", "Two earthquakes with the same magnitude can have very different consequences. Shaking weakens as it travels, so an earthquake far below the surface reaches people with much less force than one just beneath their feet.", section, "quake-caption quake-basics-intro");
 
