@@ -553,8 +553,8 @@
 }
 .quake-chapter-number {
   display: block;
-  margin-bottom: 1.4rem;
-  color: #e07a83;
-  font: 600 clamp(1.5rem, 3vw, 2.1rem)/1 Georgia, serif;
-  letter-spacing: .12em;
+  margin-bottom: .9rem;
+  color: #b9d7f2; /* light blue from the presentation deck */
+  font: 600 clamp(3.25rem, 9vw, 6.5rem)/1 Georgia, serif;
+  letter-spacing: .04em;
 }

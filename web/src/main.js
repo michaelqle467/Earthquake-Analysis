@@ -93,14 +93,14 @@ function createAboutProject() {
 
 // A full-screen title page that opens each chapter.
 function createChapter(name, index) {
-  const number = ["I", "II", "III"][index];
+  const number = ["I.", "II.", "III."][index];
   const section = element("section", "quake-chapter");
   section.id = "chapter-" + (index + 1);
   const heading = element("h2");
   heading.id = section.id + "-title";
   section.setAttribute("aria-labelledby", heading.id);
   heading.append(element("span", "quake-sr", "Chapter "), element("span", "quake-chapter-number", number),
-    element("span", "quake-sr", ": "), element("span", null, name));
+    element("span", "quake-sr", " "), element("span", null, name));
   section.append(heading);
   return section;
 }
