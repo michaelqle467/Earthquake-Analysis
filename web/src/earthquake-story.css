@@ -453,7 +453,7 @@
 .quake-about-team, .quake-about-sources { margin: 0; padding: 0; list-style: none; }
 .quake-about-team { display: grid; gap: .4rem; }
 .quake-about-sources li + li { margin-top: .65rem; }
-.quake-about-sources a { color: inherit; text-underline-offset: .18em; }
+.quake-about-sources a, .quake-about-team a { color: inherit; text-underline-offset: .18em; }
 .quake-about-source-note { display: block; color: #53616a; }
 
 .quake-hdi-magnitude {

@@ -80,12 +80,23 @@ function createAboutProject() {
   );
 
   const teamHeading = element("h3", null, "Project team");
+  const course = element("p", "quake-caption",
+    "We are UC Berkeley MIDS students. We made this project for DATASCI 209 (Data Visualization) with Andrew Reagan.");
   const team = element("ul", "quake-caption quake-about-team");
-  for (const name of ["Nyle Arora", "Emily Mader", "Michael Le", "Nolan Nguyen-Tran"]) {
-    team.append(element("li", null, name));
+  for (const [name, email] of [
+    ["Nyle Arora", "nna9298@berkeley.edu"],
+    ["Emily Mader", "emilymader@berkeley.edu"],
+    ["Michael Le", "michael_le1@berkeley.edu"],
+    ["Nolan Nguyen-Tran", "nolannguyentran@berkeley.edu"]
+  ]) {
+    const item = element("li", null, name + " · ");
+    const link = element("a", null, email);
+    link.href = "mailto:" + email;
+    item.append(link);
+    team.append(item);
   }
 
-  projectCredits.append(teamHeading, team);
+  projectCredits.append(teamHeading, course, team);
   credits.append(dataSources, projectCredits);
   content.append(heading, overview, credits);
   section.append(content);
