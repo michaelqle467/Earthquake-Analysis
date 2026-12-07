@@ -81,7 +81,7 @@ function createAboutProject() {
 
   const teamHeading = element("h3", null, "Project team");
   const course = element("p", "quake-caption",
-    "We are UC Berkeley MIDS students. We made this project for DATASCI 209 (Data Visualization) with Andrew Reagan.");
+    "UC Berkeley MIDS · DATASCI 209: Data Visualization · Instructor: Andrew Reagan");
   const team = element("ul", "quake-caption quake-about-team");
   for (const [name, email] of [
     ["Nyle Arora", "nna9298@berkeley.edu"],
