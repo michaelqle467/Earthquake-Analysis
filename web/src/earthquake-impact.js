@@ -24,7 +24,7 @@ const money = millions => {
 // 12. Money lost versus lives lost
 // ==================================================
 export function createDamageVsDeaths({ earthquakes }) {
-  const section = sectionShell("Rich Countries Lose Money. Poor Countries Lose Lives.",
+  const section = sectionShell("Reported Damage and Deaths Tell Different Stories",
     "quake-damage-deaths-title", "quake-damage-deaths");
 
   const events = earthquakes.filter(d => inPeriod(d) && hdiGroups.includes(d.hdi_group));
