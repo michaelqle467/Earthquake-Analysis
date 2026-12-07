@@ -3,6 +3,7 @@
 import * as d3 from "d3";
 import { el, sectionShell } from "./earthquake-basics.js";
 import "./quake-pair.css";
+import { scrollReveal } from "./scroll-reveal.js";
 
 const PX_PER_KM = 2.6; // both maps use this scale, so distances and spreads compare directly
 const EARTH_RADIUS_KM = 6371;
@@ -67,12 +68,43 @@ function drawMap(parent, quake, event, borders, seed) {
   const context = canvas.getContext("2d");
   context.scale(density, density);
   context.fillStyle = "rgba(184, 41, 54, .4)";
-  for (let i = 0; i < Math.round(event.deaths); i++) {
-    context.beginPath();
-    context.arc(ex + random(), ey + random(), 1.3, 0, 2 * Math.PI);
-    context.fill();
+  const count = Math.max(0, Math.round(event.deaths));
+  const layer = svg("foreignObject", { width, height, "pointer-events": "none" }, map);
+  canvas.style.cssText = `display:block;width:${width}px;height:${height}px`;
+  layer.append(canvas);
+  // Cache the seeded positions so reversing reveals the same subset of dots.
+  const coordinates = new Float32Array(count * 2);
+  for (let index = 0; index < count; index++) {
+    coordinates[index * 2] = ex + random();
+    coordinates[index * 2 + 1] = ey + random();
   }
-  svg("image", { href: canvas.toDataURL(), width, height }, map);
+  let drawn = 0;
+  let fullLayer;
+  function drawDots(progress) {
+    const steps = 32;
+    const step = Math.floor(progress * steps);
+    const next = step === steps ? count : Math.floor(count * (step / steps) ** 1.65);
+    if (next === drawn && !fullLayer) return;
+    if (fullLayer && next === count) return;
+    if (fullLayer) {
+      fullLayer.replaceWith(layer);
+      fullLayer = null;
+    }
+    if (next < drawn) {
+      context.clearRect(0, 0, width, height);
+      drawn = 0;
+    }
+    while (drawn < next) {
+      context.beginPath();
+      context.arc(coordinates[drawn * 2], coordinates[drawn * 2 + 1], 1.3, 0, 2 * Math.PI);
+      context.fill();
+      drawn++;
+    }
+    if (next === count) {
+      fullLayer = svg("image", { href: canvas.toDataURL(), width, height, "pointer-events": "none" });
+      layer.replaceWith(fullLayer);
+    }
+  }
 
   const [cx, cy] = projection(quake.cityAt);
   const right = cx >= ex;
@@ -122,6 +154,7 @@ function drawMap(parent, quake, event, borders, seed) {
   const scale = svg("g", { class: "quake-pair-scale", transform: `translate(16,${height - 16})` }, map);
   svg("path", { d: `M0,-5V0H${bar}V-5` }, scale);
   svg("text", { x: bar + 6, y: 0 }, scale).textContent = "25 km";
+  return drawDots;
 }
 
 export function createQuakePair({ earthquakes, borders }) {
@@ -142,7 +175,8 @@ export function createQuakePair({ earthquakes, borders }) {
     section, "quake-caption quake-basics-intro");
 
   const maps = el("div", null, section, "quake-pair-maps");
-  pairs.forEach(({ quake, event }, i) => drawMap(maps, quake, event, borders, i + 1));
+  const reveals = pairs.map(({ quake, event }, i) => drawMap(maps, quake, event, borders, i + 1));
+  scrollReveal(maps, progress => reveals.forEach(draw => draw(progress)));
 
   const legend = el("div", null, section, "quake-pair-legend");
   for (const [mark, text] of [

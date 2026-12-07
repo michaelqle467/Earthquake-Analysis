@@ -3,6 +3,7 @@
 // the large histogram above zooms in on whatever range the slider selects.
 import * as d3 from "d3";
 import "./magnitude-filter.css";
+import { revealBarsOnce } from "./scroll-reveal.js";
 
 const MAG_MIN = 0;
 const MAG_MAX = 10;
@@ -261,5 +262,6 @@ export function createMagnitudeFilter({ earthquakes }) {
 
   moveBrush(range, false);
   render(false);
+  revealBarsOnce(svg.node(), barRects.nodes(), "Y", barLabels.nodes());
   return section;
 }

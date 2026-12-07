@@ -2,6 +2,7 @@
 // 10 — large earthquakes are steady year to year, deaths are not;
 // 11 — why depth changes the human toll.
 import * as d3 from "d3";
+import { scrollRevealBars } from "./scroll-reveal.js";
 import "./earthquake-basics.css";
 
 const fmt = d3.format(",.0f");
@@ -157,6 +158,8 @@ export function createYearlyPattern({ earthquakes }) {
     .on("pointerleave blur", () => show(null));
   show(null);
 
+  scrollRevealBars(svg.node(), columns.selectAll(".quake-yearly-count, .quake-yearly-deaths").nodes(),
+    "Y", svg.selectAll(".quake-yearly-callout").nodes());
   return section;
 }
 
@@ -214,6 +217,8 @@ export function createDepthImpact({ earthquakes }) {
     })));
   }
   render();
+  const chart = section.querySelector(".quake-bar-list");
+  scrollRevealBars(chart, chart.querySelectorAll(".quake-bar-fill"), "X");
 
   return section;
 }
