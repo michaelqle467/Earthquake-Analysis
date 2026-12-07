@@ -57,7 +57,7 @@ const YEARS = d3.range(1990, 2024);
 const LARGE = 5.5; // magnitude threshold with consistent coverage in every year
 
 export function createYearlyPattern({ earthquakes }) {
-  const section = sectionShell("Are earthquakes becoming more common?",
+  const section = sectionShell("Are Earthquakes Becoming More Common?",
     "quake-yearly-title", "quake-yearly");
 
   const events = earthquakes.filter(inPeriod);
@@ -174,7 +174,7 @@ const depthBands = [
 ];
 
 export function createDepthImpact({ earthquakes }) {
-  const section = sectionShell("Why depth matters",
+  const section = sectionShell("Why Depth Matters",
     "quake-depth-impact-title", "quake-depth-impact");
 
   const events = earthquakes.filter(d => inPeriod(d) && Number.isFinite(d.depth) && d.depth >= 0);

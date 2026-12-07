@@ -40,16 +40,16 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     counters.push({ section: section.node(), display, value, format });
   }
 
-  statistic("quake-deaths", "The highest reported death toll from a single earthquake",
+  statistic("quake-deaths", "The Highest Reported Death Toll from a Single Earthquake",
     deadliest, deadliest?.deaths, whole);
-  statistic("quake-damage", "The highest reported damage from a single earthquake",
+  statistic("quake-damage", "The Highest Reported Damage from a Single Earthquake",
     costliest, costliest?.damage_musd * 1e6, dollars);
 
   const largest = d3.greatest(events.filter(event => valid(event.mag)), (a, b) =>
     d3.ascending(a.mag, b.mag) ||
     d3.ascending(valid(a.deaths) ? a.deaths : -1, valid(b.deaths) ? b.deaths : -1));
   const epicenter = scene("quake-epicenter");
-  epicenter.append("h2").text("The strongest recorded earthquake");
+  epicenter.append("h2").text("The Strongest Recorded Earthquake");
   if (largest) {
     epicenter.append("p").attr("class", "quake-caption").text(label(largest));
     epicenter.append("p").attr("class", "quake-caption")
@@ -125,7 +125,7 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
   }
 
   const impact = scene("quake-impact");
-  impact.append("h2").text("How much do death tolls vary at similar magnitudes?");
+  impact.append("h2").text("How Much Do Death Tolls Vary at Similar Magnitudes?");
   const impactPoints = events.filter(event => valid(event.mag) && event.mag >= 0 &&
     valid(event.deaths) && event.deaths > 0).slice()
     .sort((a, b) => d3.ascending(a.year, b.year) ||
@@ -261,7 +261,7 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     function renderTrend(iso3) {
       const rows = groups.get(iso3);
       const country = countryName(iso3, rows);
-      heading.text(country + " over time");
+      heading.text(country + " over Time");
       intro.text(iso3 === busiest[0]
         ? `${country} has the most earthquake entries in our dataset (${whole(rows.length)}). Choose another country to compare.`
         : `${country} has ${whole(rows.length)} earthquake entries in our dataset.`);
@@ -347,7 +347,7 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     select.on("change", event => renderTrend(event.target.value));
     renderTrend(busiest[0]);
   } else {
-    comparison.append("h2").text("Country records are unavailable.");
+    comparison.append("h2").text("Country Records Are Unavailable.");
   }
 
   // "One country over time" belongs in the development chapter, so the page places it there.

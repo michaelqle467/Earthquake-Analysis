@@ -6,7 +6,7 @@ import * as d3 from "d3";
 import { hdiGroups, hdiColors } from "./hdi-groups.js";
 import { el, sectionShell, inPeriod, barList } from "./earthquake-basics.js";
 import "./earthquake-impact.css";
-import { revealOnce, scrollReveal } from "./scroll-reveal.js";
+import { scrollReveal, scrollRevealBars } from "./scroll-reveal.js";
 
 const fmt = d3.format(",.0f");
 const short = d3.format(".3~s");
@@ -24,9 +24,8 @@ const money = millions => {
 // 12. Money lost versus lives lost
 // ==================================================
 export function createDamageVsDeaths({ earthquakes }) {
-  const section = sectionShell("Rich countries lose money. Poor countries lose lives.",
+  const section = sectionShell("Rich Countries Lose Money. Poor Countries Lose Lives.",
     "quake-damage-deaths-title", "quake-damage-deaths");
-  el("p", "Reported deaths and damage, by HDI group, 1990–2023.", section, "quake-caption quake-basics-intro");
 
   const events = earthquakes.filter(d => inPeriod(d) && hdiGroups.includes(d.hdi_group));
   const groups = hdiGroups.map(group => {
@@ -92,9 +91,9 @@ export function createDamageVsDeaths({ earthquakes }) {
 // 13. Deaths per million people
 // ==================================================
 export function createDeathsPerMillion({ earthquakes, countryYears }) {
-  const section = sectionShell("How deadly are earthquakes for the people living there?",
+  const section = sectionShell("How Deadly Are Earthquakes for the People Living There?",
     "quake-per-million-title", "quake-per-million");
-  el("p", "Deaths per million people per year, by HDI group, 1990–2023.", section, "quake-caption quake-basics-intro");
+  el("p", "Deaths per million people per year, by HDI group.", section, "quake-caption quake-basics-intro");
 
   // Person-years: each country-year's population (in millions), in its HDI group that year.
   const personYears = d3.rollup(
@@ -159,7 +158,7 @@ export function createDeathsPerMillion({ earthquakes, countryYears }) {
 // 14. Country explorer
 // ==================================================
 export function createCountryExplorer({ earthquakes, countryYears }) {
-  const section = sectionShell("Explore a country's earthquake record",
+  const section = sectionShell("Explore a Country's Earthquake Record",
     "quake-country-explorer-title", "quake-country-explorer");
   el("p", "Type or pick a country to see every earthquake recorded there from 1990 to 2023, the deaths reported, and how its development changed.", section, "quake-caption quake-basics-intro");
 
@@ -221,12 +220,10 @@ export function createCountryExplorer({ earthquakes, countryYears }) {
   const listHeading = el("h3", "Deadliest earthquakes", section, "quake-country-list-heading");
   const deadliestList = el("ol", null, section, "quake-country-deadliest");
 
-  let pendingChart;
-  let chartVisible = false;
   countBars.attr("y", m.top + panelH).attr("height", 0);
   deathBars.attr("y", deathTop + panelH).attr("height", 0);
 
-  function show(iso3) {
+  function show(iso3, animate = true) {
     const rows = byCountry.get(iso3);
     if (!rows) return;
     message.textContent = "";
@@ -255,18 +252,17 @@ export function createCountryExplorer({ earthquakes, countryYears }) {
     const yDeaths = d3.scaleLinear().domain([0, d3.max(perYear.values(), v => v.deaths) || 1]).nice()
       .range([deathTop + panelH, deathTop]);
     const grid = y => d3.axisLeft(y).ticks(3).tickFormat(short).tickSize(-(W - m.left - m.right));
-    pendingChart = animate => {
-      const t = svg.transition().duration(animate && !reducedMotion() ? 550 : 0).ease(d3.easeCubicOut);
-      countGrid.transition(t).call(grid(yCount)).call(g => g.select(".domain").remove());
-      deathGrid.transition(t).call(grid(yDeaths)).call(g => g.select(".domain").remove());
-      countBars.transition(t)
-        .attr("y", d => yCount(perYear.get(d).count))
-        .attr("height", d => yCount(0) - yCount(perYear.get(d).count));
-      deathBars.transition(t)
-        .attr("y", d => yDeaths(perYear.get(d).deaths))
-        .attr("height", d => yDeaths(0) - yDeaths(perYear.get(d).deaths));
-    };
-    if (chartVisible) pendingChart(true);
+    const shouldAnimate = animate && !reducedMotion();
+    const t = svg.transition().duration(shouldAnimate ? 550 : 0).ease(d3.easeCubicOut);
+    const yearDelay = year => shouldAnimate ? (year - years[0]) * 14 : 0;
+    countGrid.transition(t).call(grid(yCount)).call(g => g.select(".domain").remove());
+    deathGrid.transition(t).call(grid(yDeaths)).call(g => g.select(".domain").remove());
+    countBars.interrupt().transition(t).delay(yearDelay).duration(shouldAnimate ? 400 : 0)
+      .attr("y", d => yCount(perYear.get(d).count))
+      .attr("height", d => yCount(0) - yCount(perYear.get(d).count));
+    deathBars.interrupt().transition(t).delay(yearDelay).duration(shouldAnimate ? 400 : 0)
+      .attr("y", d => yDeaths(perYear.get(d).deaths))
+      .attr("height", d => yDeaths(0) - yDeaths(perYear.get(d).deaths));
     countTitles.text(d => `${d}: ${fmt(perYear.get(d).count)} earthquakes`);
     deathTitles.text(d => `${d}: ${fmt(perYear.get(d).deaths)} reported deaths`);
     svg.attr("aria-label", `${name}: earthquakes and reported deaths per year, 1990 to 2023`);
@@ -294,11 +290,9 @@ export function createCountryExplorer({ earthquakes, countryYears }) {
   const start = names.has("JPN") ? "JPN" : sortedNames[0]?.[0];
   input.value = names.get(start);
   if (start) {
-    show(start);
-    revealOnce(svg.node(), animate => {
-      chartVisible = true;
-      pendingChart?.(animate);
-    });
+    show(start, false);
+    scrollRevealBars(svg.node(), countBars.nodes(), "Y");
+    scrollRevealBars(svg.node(), deathBars.nodes(), "Y");
   }
   return section;
 }

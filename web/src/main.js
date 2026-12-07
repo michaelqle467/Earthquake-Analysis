@@ -33,7 +33,7 @@ function element(tag, className, text) {
 
 function createAboutProject(revealSequence) {
   const section = element("section", "quake-story quake-scene quake-about");
-  const heading = element("h2", null, "About the project");
+  const heading = element("h2", null, "About the Project");
   heading.id = "quake-about-title";
   section.setAttribute("aria-labelledby", heading.id);
 
@@ -71,14 +71,14 @@ function createAboutProject(revealSequence) {
   }
   const credits = element("div", "quake-about-credits");
   const dataSources = element("div");
-  dataSources.append(element("h3", null, "Data sources"), sources);
+  dataSources.append(element("h3", null, "Data Sources"), sources);
   const projectCredits = element("div");
   projectCredits.append(
-    element("h3", null, "Built with"),
+    element("h3", null, "Built With"),
     element("p", "quake-caption", "The website uses JavaScript, HTML, and CSS. D3.js powers the visualizations, GSAP handles scroll animations, and Vite builds the site. Python prepares the datasets.")
   );
 
-  const teamHeading = element("h3", null, "Project team");
+  const teamHeading = element("h3", null, "Project Team");
   const course = element("p", "quake-caption",
     "UC Berkeley MIDS · DATASCI 209: Data Visualization · Instructor: Andrew Reagan");
   const team = element("ul", "quake-caption quake-about-team");
@@ -99,7 +99,7 @@ function createAboutProject(revealSequence) {
   credits.append(dataSources, projectCredits);
   content.append(heading, overview, credits);
   section.append(content);
-  revealSequence(question, [...overview.children, dataSources, projectCredits]);
+  revealSequence(overview, [...overview.children, dataSources, projectCredits]);
   return section;
 }
 
@@ -117,9 +117,9 @@ function createChapter(name, index) {
   return section;
 }
 const chapters = [
-  "The human cost",
-  "The earthquakes themselves",
-  "How development changes the outcome"
+  "The Human Cost",
+  "The Earthquakes Themselves",
+  "How Development Changes the Outcome"
 ].map(createChapter);
 
 const opening = element("article", "quake-story");
@@ -129,7 +129,7 @@ startLink.href = "#chapter-1";
 const titleText = element("div", "quake-title-text");
 titleText.append(
   element("h1", null, "Where an Earthquake Hits Decides Its Tragedy"),
-  element("p", "quake-title-sub", "Earthquakes and human development, 1990–2023"),
+  element("p", "quake-title-sub", "Earthquakes and Human Development, 1990–2023"),
   element("p", "quake-caption quake-title-team", "Nyle Arora, Emily Mader, Michael Le, Nolan Nguyen-Tran"),
   startLink
 );
@@ -201,7 +201,7 @@ async function loadStory() {
     const mapStatus = element("p", "quake-load-status", "Preparing the map…");
     mapStatus.setAttribute("role", "status");
     panel.append(
-      element("h2", null, "A timelapse of earthquakes, 1990–2023"),
+      element("h2", null, "A Timelapse of Earthquakes, 1990–2023"),
       mapStatus
     );
 

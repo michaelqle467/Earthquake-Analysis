@@ -165,8 +165,8 @@ export function createQuakePair({ earthquakes, borders }) {
   const [us, iran] = pairs;
 
   const section = sectionShell(ready
-    ? "Two earthquakes of nearly the same size. Different development, drastically different death tolls."
-    : "Two earthquakes of nearly the same size", "quake-pair-title", "quake-pair");
+    ? "Two Earthquakes of Nearly the Same Size. Different Development, Drastically Different Death Tolls."
+    : "Two Earthquakes of Nearly the Same Size", "quake-pair-title", "quake-pair");
   if (!ready) {
     el("p", "The records for this comparison are unavailable.", section, "quake-caption");
     return section;

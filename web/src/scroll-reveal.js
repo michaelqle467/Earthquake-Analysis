@@ -86,16 +86,13 @@ export function scrollRevealBars(target, bars, axis, labels = []) {
 }
 
 export function revealSequence(target, blocks) {
-  if (motion().matches || !("IntersectionObserver" in window)) return;
-  blocks.forEach(block => { block.style.opacity = "0"; });
-  revealOnce(target, animate => {
+  scrollReveal(target, progress => {
     blocks.forEach((block, index) => {
-      block.style.opacity = "";
-      if (!animate) return;
-      block.animate?.(
-        [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }],
-        { duration: 420, delay: index * 85, easing: "ease-out", fill: "backwards" }
-      );
+      const start = .55 * index / Math.max(1, blocks.length - 1);
+      const amount = progress === 1 ? 1 : Math.max(0, Math.min(1, (progress - start) / .45));
+      const eased = amount * amount * (3 - 2 * amount);
+      block.style.opacity = amount === 1 ? "" : eased;
+      block.style.transform = amount === 1 ? "" : `translateY(${8 * (1 - eased)}px)`;
     });
   });
 }
