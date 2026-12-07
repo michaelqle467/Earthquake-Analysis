@@ -94,7 +94,7 @@ function createAboutProject() {
 const opening = element("article", "quake-story");
 const title = element("section", "quake-scene quake-title");
 const startLink = element("a", null, "Scroll to begin ↓");
-startLink.href = "#quake-damage";
+startLink.href = "#quake-deaths";
 title.append(
   element("p", "quake-kicker", "1990–2023"),
   element("h1", null, "Where an Earthquake Hits Decides Who Dies"),
@@ -111,7 +111,7 @@ const fill = element("span");
 progress.append(fill);
 
 const storyStatus = element("p", "quake-load-status", "Loading earthquake data…");
-storyStatus.id = "quake-damage";
+storyStatus.id = "quake-deaths";
 storyStatus.setAttribute("role", "status");
 app.replaceChildren(progress, opening, storyStatus);
 
@@ -164,8 +164,8 @@ async function loadStory() {
     opening.replaceWith(story.element);
     storyStatus.replaceWith(panel);
     story.animate();
-    if (location.hash === "#quake-damage") {
-      document.getElementById("quake-damage")?.scrollIntoView();
+    if (location.hash === "#quake-deaths") {
+      document.getElementById("quake-deaths")?.scrollIntoView();
     }
 
     async function loadExploreSections() {
@@ -191,15 +191,23 @@ async function loadStory() {
           onSelectEvent: event => timelapse.selectEvent(event)
         });
         mapStatus.replaceWith(timelapse.element);
-        panel.after(intro, comparison, createMagnitudeFilter({ earthquakes }),
-          createYearlyPattern({ earthquakes }), createDepthImpact({ earthquakes }),
-          createDamageVsDeaths({ earthquakes }), createDeathsPerMillion({ earthquakes, countryYears }),
+        panel.after(
+          // II. The earthquakes themselves
+          createMagnitudeFilter({ earthquakes }), createYearlyPattern({ earthquakes }),
+          createDepthImpact({ earthquakes }),
+          // III. How development changes the outcome
+          intro, comparison, createDamageVsDeaths({ earthquakes }),
+          createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
           createCountryExplorer({ earthquakes, countryYears }), createAboutProject());
+        // Section 05's scroll animation was measured before it was placed.
+        story.refresh();
         if (location.hash === "#hdi-comparison-chart") {
           document.getElementById("hdi-comparison-chart")?.scrollIntoView();
         }
       } catch (error) {
         mapStatus.textContent = "The interactive map and comparison couldn’t load.";
+        if (!story.trend.isConnected) panel.after(story.trend);
+        story.refresh();
         console.error(error);
       }
     }

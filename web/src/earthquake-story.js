@@ -40,10 +40,10 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     counters.push({ section: section.node(), display, value, format });
   }
 
-  statistic("quake-damage", "The highest reported damage from a single earthquake",
-    costliest, costliest?.damage_musd * 1e6, dollars);
   statistic("quake-deaths", "The highest reported death toll from a single earthquake",
     deadliest, deadliest?.deaths, whole);
+  statistic("quake-damage", "The highest reported damage from a single earthquake",
+    costliest, costliest?.damage_musd * 1e6, dollars);
 
   const largest = d3.greatest(events.filter(event => valid(event.mag)), (a, b) =>
     d3.ascending(a.mag, b.mag) ||
@@ -294,8 +294,13 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
     comparison.append("h2").text("Country records are unavailable.");
   }
 
+  // "One country over time" belongs in the development chapter, so the page places it there.
+  comparison.classed("quake-story", true).remove();
+
   return {
     element: story.node(),
+    trend: comparison.node(),
+    refresh: () => ScrollTrigger.refresh(),
     animate() {
       if (reducedMotion.matches) return;
       for (const { section, display, value, format } of counters) {
