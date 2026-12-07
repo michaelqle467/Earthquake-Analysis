@@ -7,7 +7,7 @@
   --quake-control-active: #e3ebf0;
   --quake-control-focus: #426c85;
   --quake-control-radius: 3px;
-  /* Anton, the condensed font from the presentation deck: title and chapters. */
+  /* Anton, the condensed font from the presentation deck: title, chapters, About. */
   --quake-display-font: Anton, Impact, "Arial Narrow Bold", sans-serif;
 }
 
@@ -446,7 +446,8 @@
   padding-top: 1.15rem;
   border-top: 1px solid var(--quake-rule);
 }
-.quake-about-credits h3 { margin: 0 0 .55rem; font: 600 1.15rem/1.25 Georgia, serif; }
+.quake-about h2 { font: 400 clamp(1.8rem, 4.4vw, 3rem)/1.1 var(--quake-display-font); letter-spacing: .01em; }
+.quake-about-credits h3 { margin: 0 0 .55rem; font: 400 1.3rem/1.25 var(--quake-display-font); letter-spacing: .01em; }
 .quake-about-credits p { margin: 0 0 1.25rem; }
 .quake-about-team, .quake-about-sources { margin: 0; padding: 0; list-style: none; }
 .quake-about-team { display: grid; gap: .4rem; }
