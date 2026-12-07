@@ -48,6 +48,7 @@
   font: 400 clamp(3rem, 8vw, 6.6rem)/.94 var(--quake-display-font);
   text-transform: uppercase;
   max-width: 12ch;
+  text-wrap: balance;
   margin: 0 0 .35em;
 }
 .quake-title-sub { margin: 0 0 .5rem; font: 600 clamp(1rem, 1.8vw, 1.25rem)/1.4 system-ui, sans-serif; }

@@ -117,7 +117,7 @@ const startLink = element("a", null, "Scroll to begin ↓");
 startLink.href = "#chapter-1";
 const titleText = element("div", "quake-title-text");
 titleText.append(
-  element("h1", null, "Where an Earthquake Hits Decides Who Dies"),
+  element("h1", null, "Where an Earthquake Hits Decides the Death Toll"),
   element("p", "quake-title-sub", "Earthquakes and human development, 1990–2023"),
   element("p", "quake-caption quake-title-team", "Nyle Arora, Emily Mader, Michael Le, Nolan Nguyen-Tran"),
   startLink
