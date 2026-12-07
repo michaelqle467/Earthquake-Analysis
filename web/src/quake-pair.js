@@ -1,3 +1,4 @@
+// Chapter III, right after "What is HDI?": a concrete case before the HDI-group charts.
 // Northridge 1994 vs Bam 2003: two pre-dawn earthquakes of nearly the same size, each directly
 // beneath a city. Same-scale maps; deaths shown as dots around the epicenter, HDI as the headline.
 import * as d3 from "d3";

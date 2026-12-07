@@ -236,8 +236,9 @@ async function loadStory() {
         mapStatus.replaceWith(timelapse.element);
         panel.after(
           createMagnitudeFilter({ earthquakes }), createYearlyPattern({ earthquakes }),
-          createDepthImpact({ earthquakes }), createQuakePair({ earthquakes, borders }),
-          chapters[2], intro, comparison, createDamageVsDeaths({ earthquakes }),
+          createDepthImpact({ earthquakes }),
+          chapters[2], intro, createQuakePair({ earthquakes, borders }), comparison,
+          createDamageVsDeaths({ earthquakes }),
           createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
           createCountryExplorer({ earthquakes, countryYears }), createAboutProject());
         // Section 05 was placed after the story's scroll triggers were set up.
