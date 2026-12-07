@@ -72,10 +72,32 @@ function drawMap(parent, quake, event, borders, seed) {
   cityLabel.textContent = quake.city;
   svg("circle", { class: "quake-pair-epicenter", cx: ex, cy: ey, r: 5 }, map);
 
+  // Hover or focus the cloud of dots to read the exact count.
+  const tip = el("div", `n = ${whole(event.deaths)} deaths`, figure, "quake-pair-tip");
+  tip.hidden = true;
+  const hit = svg("circle", {
+    class: "quake-pair-hit", cx: ex, cy: ey, r: Math.max(20, 3 * SPREAD_KM * PX_PER_KM),
+    tabindex: 0, "aria-label": `${whole(event.deaths)} deaths`
+  }, map);
+  function showTip(x, y) {
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+    tip.hidden = false;
+  }
+  function pointAt(clientX, clientY) {
+    const box = figure.getBoundingClientRect();
+    showTip(clientX - box.left, clientY - box.top);
+  }
+  hit.addEventListener("pointermove", e => pointAt(e.clientX, e.clientY));
+  hit.addEventListener("focus", () => {
+    const box = hit.getBoundingClientRect();
+    pointAt(box.left + box.width / 2, box.top);
+  });
+  for (const type of ["pointerleave", "blur"]) hit.addEventListener(type, () => { tip.hidden = true; });
+
   const headline = svg("g", { class: "quake-pair-headline", transform: "translate(16,16)" }, map);
   svg("text", { class: "quake-pair-hdi-label", y: 12 }, headline).textContent = "HDI";
   svg("text", { class: "quake-pair-hdi", y: 54 }, headline).textContent = event.hdi.toFixed(3);
-  svg("text", { class: "quake-pair-count", y: 80 }, headline).textContent = whole(event.deaths) + " deaths";
 
   const bar = 25 * PX_PER_KM;
   const scale = svg("g", { class: "quake-pair-scale", transform: `translate(16,${height - 16})` }, map);
@@ -103,7 +125,16 @@ export function createQuakePair({ earthquakes, borders }) {
   const maps = el("div", null, section, "quake-pair-maps");
   pairs.forEach(({ quake, event }, i) => drawMap(maps, quake, event, borders, i + 1));
 
-  el("p", `Each dot is ${DEATHS_PER_DOT} deaths, placed at random around the epicenter (○). ` +
-    "Sources: USGS, NOAA NCEI, UNDP.", section, "quake-method");
+  const legend = el("div", null, section, "quake-pair-legend");
+  for (const [mark, text] of [
+    ["quake-pair-key-death", `Deaths · 1 dot = ${DEATHS_PER_DOT}, placed at random`],
+    ["quake-pair-key-epicenter", "Epicenter"],
+    ["quake-pair-key-city", "City"]
+  ]) {
+    const item = el("span", null, legend);
+    el("span", null, item, "quake-pair-key " + mark);
+    item.append(text);
+  }
+  el("p", "Sources: USGS, NOAA NCEI, UNDP.", section, "quake-method");
   return section;
 }
