@@ -91,16 +91,35 @@ function createAboutProject() {
   return section;
 }
 
+// A full-screen title page that opens each chapter.
+function createChapter(name, index) {
+  const number = ["I", "II", "III"][index];
+  const section = element("section", "quake-chapter");
+  section.id = "chapter-" + (index + 1);
+  const heading = element("h2");
+  heading.id = section.id + "-title";
+  section.setAttribute("aria-labelledby", heading.id);
+  heading.append(element("span", "quake-sr", "Chapter "), element("span", "quake-chapter-number", number),
+    element("span", "quake-sr", ": "), element("span", null, name));
+  section.append(heading);
+  return section;
+}
+const chapters = [
+  "The human cost",
+  "The earthquakes themselves",
+  "How development changes the outcome"
+].map(createChapter);
+
 const opening = element("article", "quake-story");
 const title = element("section", "quake-scene quake-title");
 const startLink = element("a", null, "Scroll to begin ↓");
-startLink.href = "#quake-deaths";
+startLink.href = "#chapter-1";
 title.append(
   element("p", "quake-kicker", "1990–2023"),
   element("h1", null, "Where an Earthquake Hits Decides Who Dies"),
   startLink
 );
-opening.append(title);
+opening.append(title, chapters[0]);
 
 const progress = element("div", "quake-page-progress");
 progress.setAttribute("role", "progressbar");
@@ -160,9 +179,9 @@ async function loadStory() {
       mapStatus
     );
 
-    story.element.prepend(title);
+    story.element.prepend(title, chapters[0]);
     opening.replaceWith(story.element);
-    storyStatus.replaceWith(panel);
+    storyStatus.replaceWith(chapters[1], panel);
     story.animate();
     if (location.hash === "#quake-deaths") {
       document.getElementById("quake-deaths")?.scrollIntoView();
@@ -192,11 +211,9 @@ async function loadStory() {
         });
         mapStatus.replaceWith(timelapse.element);
         panel.after(
-          // II. The earthquakes themselves
           createMagnitudeFilter({ earthquakes }), createYearlyPattern({ earthquakes }),
           createDepthImpact({ earthquakes }),
-          // III. How development changes the outcome
-          intro, comparison, createDamageVsDeaths({ earthquakes }),
+          chapters[2], intro, comparison, createDamageVsDeaths({ earthquakes }),
           createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
           createCountryExplorer({ earthquakes, countryYears }), createAboutProject());
         // Section 05's scroll animation was measured before it was placed.
@@ -206,7 +223,7 @@ async function loadStory() {
         }
       } catch (error) {
         mapStatus.textContent = "The interactive map and comparison couldn’t load.";
-        if (!story.trend.isConnected) panel.after(story.trend);
+        if (!story.trend.isConnected) panel.after(chapters[2], story.trend);
         story.refresh();
         console.error(error);
       }

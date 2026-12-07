@@ -527,3 +527,34 @@
 }
 .quake-trend-picker select:focus-visible { outline: 2px solid var(--quake-control-focus); outline-offset: 3px; }
 .quake-trend-chart { width: 100%; }
+
+/* Chapter title pages: a full dark screen between chapters marks the shift in the story. */
+.quake-chapter {
+  --quake-chapter-bg: #1d2833;
+  box-sizing: border-box;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--quake-section-space) var(--quake-gutter);
+  background: var(--quake-chapter-bg);
+  color: #faf7ef;
+  text-align: center;
+  box-shadow: 0 0 0 100vmax var(--quake-chapter-bg);
+  clip-path: inset(0 -100vmax);
+}
+#app .quake-chapter h2 {
+  max-width: 18ch;
+  margin: 0;
+  font: 600 clamp(2.25rem, 6.4vw, 4.75rem)/1.05 Georgia, serif;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.quake-chapter-number {
+  display: block;
+  margin-bottom: 1.4rem;
+  color: #e07a83;
+  font: 600 clamp(1.5rem, 3vw, 2.1rem)/1 Georgia, serif;
+  letter-spacing: .12em;
+}
