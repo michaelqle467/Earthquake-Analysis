@@ -152,7 +152,6 @@ export function createMagnitudeFilter({ earthquakes }) {
   }
   const rangeValue = stat("Selected range");
   const countValue = stat("Earthquakes");
-  const reportedValue = stat("With reported deaths");
   const deathsValue = stat("Total reported deaths");
   const deadliestValue = stat("Deadliest in range");
 
@@ -205,7 +204,8 @@ export function createMagnitudeFilter({ earthquakes }) {
 
     xAxis.transition(t).call(d3.axisBottom(x).tickValues(edges(lower, upper)).tickFormat(indexOf(upper) - indexOf(lower) > 10 ? d3.format("d") : magLabel).tickSizeOuter(0));
     yGrid.transition(t)
-      .call(d3.axisLeft(y).ticks(5).tickFormat(d3.format("~s")).tickSize(-(W - m.left - m.right)))
+      // Counts are whole earthquakes: only label integers, so an empty range doesn't show "500m" (0.5).
+      .call(d3.axisLeft(y).tickValues(y.ticks(5).filter(Number.isInteger)).tickFormat(d3.format("~s")).tickSize(-(W - m.left - m.right)))
       .call(g => g.select(".domain").remove());
 
     const barWidth = x(lower + STEP) - x(lower);
@@ -235,10 +235,9 @@ export function createMagnitudeFilter({ earthquakes }) {
     const deadliest = d3.greatest(reported, d => d.deaths);
     rangeValue.textContent = isAll(range) ? `All magnitudes (${MAG_MIN}–${MAG_MAX})` : `Magnitude ${magLabel(lower)}–${magLabel(upper)}`;
     countValue.textContent = `${fmt(selected.length)} (${pct(selected.length / (records.length || 1))} of all)`;
-    reportedValue.textContent = fmt(reported.length);
     deathsValue.textContent = fmt(d3.sum(reported, d => d.deaths));
     deadliestValue.textContent = deadliest && deadliest.deaths > 0
-      ? `${deadliest.country ?? deadliest.place ?? "Unknown location"}, ${deadliest.year} · M${d3.format(".1f")(deadliest.mag)} · ${fmt(deadliest.deaths)} deaths`
+      ? `${deadliest.country ?? deadliest.place ?? "Unknown location"}, ${deadliest.year} · magnitude ${d3.format(".1f")(deadliest.mag)} · ${fmt(deadliest.deaths)} deaths`
       : "None reported";
   }
 
