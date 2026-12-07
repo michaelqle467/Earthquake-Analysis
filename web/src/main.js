@@ -31,7 +31,7 @@ function element(tag, className, text) {
   return node;
 }
 
-function createAboutProject() {
+function createAboutProject(revealSequence) {
   const section = element("section", "quake-story quake-scene quake-about");
   const heading = element("h2", null, "About the project");
   heading.id = "quake-about-title";
@@ -99,6 +99,7 @@ function createAboutProject() {
   credits.append(dataSources, projectCredits);
   content.append(heading, overview, credits);
   section.append(content);
+  revealSequence(question, [...overview.children, dataSources, projectCredits]);
   return section;
 }
 
@@ -218,7 +219,7 @@ async function loadStory() {
         const [
           { createTimelapse }, { createHDIIntro }, { createHDIComparison }, { createMagnitudeFilter },
           { createYearlyPattern, createDepthImpact }, { createQuakePair },
-          { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer },
+          { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer }, { revealSequence },
           smallQuakes
         ] = await Promise.all([
           import("./timelapse.js"),
@@ -228,6 +229,7 @@ async function loadStory() {
           import("./earthquake-basics.js"),
           import("./quake-pair.js"),
           import("./earthquake-impact.js"),
+          import("./scroll-reveal.js"),
           import("d3").then(d3 => d3.csv(smallQuakesUrl, d3.autoType)).catch(() => [])
         ]);
         if (disposed) return;
@@ -244,7 +246,7 @@ async function loadStory() {
           createDepthImpact({ earthquakes }), createQuakePair({ earthquakes, borders }),
           chapters[2], intro, comparison, createDamageVsDeaths({ earthquakes }),
           createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
-          createCountryExplorer({ earthquakes, countryYears }), createAboutProject());
+          createCountryExplorer({ earthquakes, countryYears }), createAboutProject(revealSequence));
         // Section 05 was placed after the story's scroll triggers were set up.
         story.placed();
         if (location.hash === "#hdi-comparison-chart") {
