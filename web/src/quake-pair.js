@@ -75,14 +75,15 @@ function drawMap(parent, quake, event, borders, seed) {
   el("p", when(quake, event), figure, "quake-caption");
 
   const metrics = el("dl", null, figure, "quake-pair-metrics");
-  for (const [label, value, className] of [
-    ["Magnitude", Number.isFinite(event.mag) ? event.mag.toFixed(1) : "Unknown", ""],
-    ["Reported deaths", whole(event.deaths), "quake-pair-death-count"]
-  ]) {
-    const item = el("div", null, metrics);
-    el("dt", label, item);
-    el("dd", value, item, className);
-  }
+  const magnitude = el("div", null, metrics);
+  el("dt", "Magnitude", magnitude);
+  el("dd", Number.isFinite(event.mag) ? event.mag.toFixed(1) : "Unknown", magnitude);
+  const deaths = el("div", null, metrics);
+  el("dt", "Reported deaths", deaths);
+  const deathValue = el("dd", null, deaths, "quake-pair-death-count");
+  el("span", whole(event.deaths), deathValue, "quake-sr");
+  const counter = el("span", whole(event.deaths), deathValue);
+  counter.setAttribute("aria-hidden", "true");
 
   const map = svg("svg", {
     viewBox: `0 0 ${width} ${height}`, role: "img",
@@ -122,6 +123,8 @@ function drawMap(parent, quake, event, borders, seed) {
     const steps = 32;
     const step = Math.floor(progress * steps);
     const next = step === steps ? count : Math.floor(count * (step / steps) ** 1.65);
+    const displayed = whole(next);
+    if (counter.textContent !== displayed) counter.textContent = displayed;
     if (next === drawn && !fullLayer) return;
     if (fullLayer && next === count) return;
     if (fullLayer) {

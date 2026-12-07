@@ -37,25 +37,29 @@
   min-height: 100svh;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
-  grid-template-areas: "text logo";
-  align-items: center;
+  grid-template-areas: "heading logo" "text .";
+  align-content: center;
+  align-items: start;
   column-gap: clamp(1.5rem, 4vw, 3.5rem);
 }
-.quake-title-text { grid-area: text; }
-.quake-title-logo { grid-area: logo; display: block; width: 100%; height: auto; max-height: 70svh; }
+.quake-title-text { grid-area: text; padding-top: clamp(1.1rem, 2.8vw, 2.3rem); }
+.quake-title-art { grid-area: logo; align-self: stretch; position: relative; }
+.quake-title-logo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .quake-title h1 {
+  grid-area: heading;
   position: relative;
   font: 400 clamp(3rem, 8vw, 6.6rem)/.94 var(--quake-display-font);
   text-transform: uppercase;
   max-width: 12ch;
   text-wrap: balance;
-  margin: 0 0 .35em;
+  margin: 0;
 }
 .quake-title-sub { margin: 0 0 .5rem; font: 600 clamp(1rem, 1.8vw, 1.25rem)/1.4 system-ui, sans-serif; }
 .quake-title-team { margin: 0 0 2.2rem; color: #53616a; }
 @media (max-width: 700px) {
-  .quake-title { grid-template-columns: 1fr; grid-template-areas: "logo" "text"; row-gap: 1.5rem; align-content: center; }
-  .quake-title-logo { width: 42%; }
+  .quake-title { grid-template-columns: 1fr; grid-template-areas: "logo" "heading" "text"; row-gap: 1.15rem; }
+  .quake-title-art { width: 42%; aspect-ratio: 640 / 745; }
+  .quake-title-text { padding-top: 0; }
 }
 .quake-magnitude {
   margin: 0 0 1.15rem;

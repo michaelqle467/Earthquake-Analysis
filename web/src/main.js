@@ -1,5 +1,6 @@
 import "@fontsource/anton/latin-400.css";
 import "./earthquake-story.css";
+import coverArtUrl from "./quake-cover-art.png?url";
 import earthquakesUrl from "../../data/earthquakes_master.csv?url";
 import countryYearUrl from "../../data/country_year.csv?url";
 import bordersUrl from "../../data/countries.geojson?url";
@@ -127,25 +128,44 @@ const opening = element("article", "quake-story");
 const title = element("section", "quake-scene quake-title");
 const startLink = element("a", null, "Scroll to begin ↓");
 startLink.href = "#chapter-1";
+const titleHeading = element("h1", null, "Where an Earthquake Hits Decides Its Tragedy");
 const titleText = element("div", "quake-title-text");
 titleText.append(
-  element("h1", null, "Where an Earthquake Hits Decides Its Tragedy"),
   element("p", "quake-title-sub", "Earthquakes and Human Development, 1990–2023"),
   element("p", "quake-caption quake-title-team", "Nyle Arora, Emily Mader, Michael Le, Nolan Nguyen-Tran"),
   startLink
 );
-// Fault-line logo from the presentation deck: land and water cut by a crack.
-const logo = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+// Use the original cover art and clip away the surrounding slide.
+const svgNS = "http://www.w3.org/2000/svg";
+const logo = document.createElementNS(svgNS, "svg");
 logo.setAttribute("class", "quake-title-logo");
-logo.setAttribute("viewBox", "1095 20 850 932");
+logo.setAttribute("viewBox", "998 103 640 745");
+logo.setAttribute("preserveAspectRatio", "none");
 logo.setAttribute("aria-hidden", "true");
 logo.innerHTML = `
-  <path fill="#b9d7f2" d="M1095 950 L1210 340 L1380 145 L1580 70 L1940 22 L1940 950 Z"/>
-  <path fill="#a3b694" d="M1197 412 L1210 340 L1380 145 L1580 70 L1940 22 L1940 252 L1810 285 L1750 318 L1625 335 L1410 385 L1355 378 Z"/>
-  <path fill="#a3b694" d="M1530 705 L1590 705 L1795 635 L1940 680 L1940 950 L1680 950 Z"/>
-  <path fill="#e86c45" d="M1095 950 L1235 700 L1330 690 L1395 697 L1460 830 L1530 950 Z"/>
-  <path fill="#14295e" d="M1795 42 L1665 95 L1695 130 L1565 205 L1612 278 L1408 385 L1438 465 L1545 568 L1405 680 L1370 765 L1460 830 L1530 950 L1675 950 L1635 905 L1505 822 L1590 705 L1635 545 L1520 485 L1505 395 L1680 278 L1625 208 L1735 130 L1700 100 Z"/>`;
-title.append(titleText, logo);
+  <defs>
+    <clipPath id="quake-title-rock-edge">
+      <path d="M1086 340 L1216 187 L1378 129 L1637 104 L1637 847 L999 847 L1100 625 L1086 395 Z"/>
+    </clipPath>
+  </defs>`;
+const coverImage = document.createElementNS(svgNS, "image");
+coverImage.setAttribute("href", coverArtUrl);
+coverImage.setAttribute("width", "1672");
+coverImage.setAttribute("height", "941");
+coverImage.setAttribute("clip-path", "url(#quake-title-rock-edge)");
+logo.append(coverImage);
+// Match the two pale-blue facets without extending the silhouette.
+const blueFacets = document.createElementNS(svgNS, "path");
+blueFacets.setAttribute("fill", "#bfd9e8");
+blueFacets.setAttribute("d", [
+  "M1086 395 L1186 373 L1229 378 L1252 441 L1340 520 L1228 608 L1221 625 L1163 619 L1100 625 Z",
+  "M1303 387 L1388 340 L1493 327 L1543 298 L1637 275 L1637 608 L1527 577 L1385 626 L1343 629 L1378 605 L1407 501 L1312 455 Z"
+].join(" "));
+blueFacets.setAttribute("clip-path", "url(#quake-title-rock-edge)");
+logo.append(blueFacets);
+const titleArt = element("div", "quake-title-art");
+titleArt.append(logo);
+title.append(titleHeading, titleArt, titleText);
 opening.append(title, chapters[0]);
 
 const progress = element("div", "quake-page-progress");
