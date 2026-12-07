@@ -43,14 +43,9 @@ function createAboutProject() {
     element("p", null, "Why do earthquakes with similar physical characteristics lead to very different human consequences?")
   );
   overview.append(question);
-  for (const [label, text] of [
-    ["Goal", "Build an interactive visualization exploring inequality in the human impact of earthquakes worldwide."],
-    ["Geographic exploration", "Users can explore earthquakes on a map."]
-  ]) {
-    const paragraph = element("p", "quake-caption");
-    paragraph.append(element("strong", null, label), document.createTextNode(text));
-    overview.append(paragraph);
-  }
+  overview.append(element("p", "quake-caption",
+    "Build an interactive visualization exploring inequality in the human impact of earthquakes worldwide. Users can explore earthquakes on a map."
+  ));
   overview.append(element("p", "quake-caption",
     "We hope our intended users will gain better insights to potential human consequences and countries most prone to earthquakes and their drastic aftermath. Specifically, exploring how Human Development Index (HDI) could have an impact on earthquake consequences. In particular, we aim to design the visual to help aid in advocating and developing better disaster prevention policies, emergency responses, and educating the public."
   ));
