@@ -40,7 +40,7 @@ export function createMagnitudeFilter({ earthquakes }) {
 
   const section = el("section", null, null, "quake-story quake-scene quake-magnitude-filter");
   section.setAttribute("aria-labelledby", "quake-magnitude-filter-title");
-  el("h2", "The distribution of earthquake magnitudes", section).id = "quake-magnitude-filter-title";
+  el("h2", "How are earthquakes spread across magnitudes?", section).id = "quake-magnitude-filter-title";
   el("p", "Drag the slider below the chart to zoom in.", section, "quake-caption quake-magnitude-filter-intro");
 
   // Keyboard-friendly mirror of the slider.

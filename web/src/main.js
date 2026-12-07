@@ -47,7 +47,7 @@ function createAboutProject() {
   overview.append(question);
   const goal = element("p", "quake-caption");
   goal.append(element("strong", null, "Goal"), document.createTextNode(
-    "Build an interactive visualization exploring inequality in the human impact of earthquakes worldwide. Users can explore earthquakes on a map."
+    "Build an interactive visualization exploring inequality in the human impact of earthquakes worldwide."
   ));
   overview.append(goal);
   overview.append(element("p", "quake-caption",
