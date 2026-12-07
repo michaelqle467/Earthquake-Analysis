@@ -30,14 +30,29 @@
 }
 
 .quake-scene + .quake-scene { border-top: 1px solid var(--quake-rule); }
-.quake-title { min-height: 100svh; }
+/* Title page: condensed poster type and fault-line logo from the presentation deck. */
+.quake-title {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
+  grid-template-areas: "text logo";
+  align-items: center;
+  column-gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+.quake-title-text { grid-area: text; }
+.quake-title-logo { grid-area: logo; display: block; width: 100%; height: auto; max-height: 70svh; }
 .quake-title h1 {
   position: relative;
-  font-size: clamp(2.15rem, 5.4vw, 4.65rem);
-  font-weight: 600;
-  max-width: 22ch;
-  line-height: 1.08;
-  margin: 0 0 .85em;
+  font: 400 clamp(3rem, 8vw, 6.6rem)/.94 Anton, Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif-condensed, sans-serif;
+  text-transform: uppercase;
+  max-width: 12ch;
+  margin: 0 0 .35em;
+}
+.quake-title-sub { margin: 0 0 .5rem; font: 600 clamp(1rem, 1.8vw, 1.25rem)/1.4 system-ui, sans-serif; }
+.quake-title-team { margin: 0 0 2.2rem; color: #53616a; }
+@media (max-width: 700px) {
+  .quake-title { grid-template-columns: 1fr; grid-template-areas: "logo" "text"; row-gap: 1.5rem; align-content: center; }
+  .quake-title-logo { width: 42%; }
 }
 .quake-magnitude {
   margin: 0 0 1.15rem;
