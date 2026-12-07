@@ -7,8 +7,6 @@
   --quake-control-active: #e3ebf0;
   --quake-control-focus: #426c85;
   --quake-control-radius: 3px;
-  /* Condensed display font from the presentation deck, for the title and headings. */
-  --quake-display-font: Anton, Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif-condensed, sans-serif;
 }
 
 .quake-story {
@@ -45,7 +43,7 @@
 .quake-title-logo { grid-area: logo; display: block; width: 100%; height: auto; max-height: 70svh; }
 .quake-title h1 {
   position: relative;
-  font: 400 clamp(3rem, 8vw, 6.6rem)/.94 var(--quake-display-font);
+  font: 400 clamp(3rem, 8vw, 6.6rem)/.94 Anton, Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif-condensed, sans-serif;
   text-transform: uppercase;
   max-width: 12ch;
   margin: 0 0 .35em;
@@ -62,11 +60,10 @@
   font: 650 1rem/1.4 system-ui, sans-serif;
 }
 .quake-story h2, .quake-world-panel h2, .quake-hdi-comparison h2 {
-  font-family: var(--quake-display-font);
+  font-family: Georgia, serif;
   font-size: clamp(1.6rem, 4vw, 2.75rem);
-  font-weight: 400;
-  letter-spacing: .01em;
-  line-height: 1.1;
+  font-weight: 600;
+  line-height: 1.14;
   max-width: 32ch;
   margin: 0 0 .85rem;
 }
@@ -447,7 +444,7 @@
   padding-top: 1.15rem;
   border-top: 1px solid var(--quake-rule);
 }
-.quake-about-credits h3 { margin: 0 0 .55rem; font: 400 1.3rem/1.25 var(--quake-display-font); letter-spacing: .01em; }
+.quake-about-credits h3 { margin: 0 0 .55rem; font: 600 1.15rem/1.25 Georgia, serif; }
 .quake-about-credits p { margin: 0 0 1.25rem; }
 .quake-about-team, .quake-about-sources { margin: 0; padding: 0; list-style: none; }
 .quake-about-team { display: grid; gap: .4rem; }
