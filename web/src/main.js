@@ -1,3 +1,4 @@
+import "@fontsource/anton/latin-400.css";
 import "./earthquake-story.css";
 import earthquakesUrl from "../../data/earthquakes_master.csv?url";
 import countryYearUrl from "../../data/country_year.csv?url";
@@ -42,14 +43,11 @@ function createAboutProject() {
     element("p", null, "Why do earthquakes with similar physical characteristics lead to very different human consequences?")
   );
   overview.append(question);
-  for (const [label, text] of [
-    ["Goal", "Build an interactive visualization exploring inequality in the human impact of earthquakes worldwide."],
-    ["Geographic exploration", "Users can explore earthquakes on a map."]
-  ]) {
-    const paragraph = element("p", "quake-caption");
-    paragraph.append(element("strong", null, label), document.createTextNode(text));
-    overview.append(paragraph);
-  }
+  const goal = element("p", "quake-caption");
+  goal.append(element("strong", null, "Goal"), document.createTextNode(
+    "Build an interactive visualization exploring inequality in the human impact of earthquakes worldwide. Users can explore earthquakes on a map."
+  ));
+  overview.append(goal);
   overview.append(element("p", "quake-caption",
     "We hope our intended users will gain better insights to potential human consequences and countries most prone to earthquakes and their drastic aftermath. Specifically, exploring how Human Development Index (HDI) could have an impact on earthquake consequences. In particular, we aim to design the visual to help aid in advocating and developing better disaster prevention policies, emergency responses, and educating the public."
   ));
@@ -79,28 +77,72 @@ function createAboutProject() {
   );
 
   const teamHeading = element("h3", null, "Project team");
+  const course = element("p", "quake-caption",
+    "UC Berkeley MIDS · DATASCI 209: Data Visualization · Instructor: Andrew Reagan");
   const team = element("ul", "quake-caption quake-about-team");
-  for (const name of ["Nyle Arora", "Emily Mader", "Michael Le", "Nolan Nguyen-Tran"]) {
-    team.append(element("li", null, name));
+  for (const [name, email] of [
+    ["Nyle Arora", "nna9298@berkeley.edu"],
+    ["Emily Mader", "emilymader@berkeley.edu"],
+    ["Michael Le", "michael_le1@berkeley.edu"],
+    ["Nolan Nguyen-Tran", "nolannguyentran@berkeley.edu"]
+  ]) {
+    const item = element("li", null, name + " · ");
+    const link = element("a", null, email);
+    link.href = "mailto:" + email;
+    item.append(link);
+    team.append(item);
   }
 
-  projectCredits.append(teamHeading, team);
+  projectCredits.append(teamHeading, course, team);
   credits.append(dataSources, projectCredits);
   content.append(heading, overview, credits);
   section.append(content);
   return section;
 }
 
+// A full-screen title page that opens each chapter.
+function createChapter(name, index) {
+  const number = ["I.", "II.", "III."][index];
+  const section = element("section", "quake-chapter");
+  section.id = "chapter-" + (index + 1);
+  const heading = element("h2");
+  heading.id = section.id + "-title";
+  section.setAttribute("aria-labelledby", heading.id);
+  heading.append(element("span", "quake-sr", "Chapter "), element("span", "quake-chapter-number", number),
+    element("span", "quake-sr", " "), element("span", null, name));
+  section.append(heading);
+  return section;
+}
+const chapters = [
+  "The human cost",
+  "The earthquakes themselves",
+  "How development changes the outcome"
+].map(createChapter);
+
 const opening = element("article", "quake-story");
 const title = element("section", "quake-scene quake-title");
 const startLink = element("a", null, "Scroll to begin ↓");
-startLink.href = "#quake-damage";
-title.append(
-  element("p", "quake-kicker", "1990–2023"),
-  element("h1", null, "The Impact of Earthquake Inequality"),
+startLink.href = "#chapter-1";
+const titleText = element("div", "quake-title-text");
+titleText.append(
+  element("h1", null, "Where an Earthquake Hits Decides Its Tragedy"),
+  element("p", "quake-title-sub", "Earthquakes and human development, 1990–2023"),
+  element("p", "quake-caption quake-title-team", "Nyle Arora, Emily Mader, Michael Le, Nolan Nguyen-Tran"),
   startLink
 );
-opening.append(title);
+// Fault-line logo from the presentation deck: land and water cut by a crack.
+const logo = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+logo.setAttribute("class", "quake-title-logo");
+logo.setAttribute("viewBox", "1095 20 850 932");
+logo.setAttribute("aria-hidden", "true");
+logo.innerHTML = `
+  <path fill="#b9d7f2" d="M1095 950 L1210 340 L1380 145 L1580 70 L1940 22 L1940 950 Z"/>
+  <path fill="#a3b694" d="M1197 412 L1210 340 L1380 145 L1580 70 L1940 22 L1940 252 L1810 285 L1750 318 L1625 335 L1410 385 L1355 378 Z"/>
+  <path fill="#a3b694" d="M1530 705 L1590 705 L1795 635 L1940 680 L1940 950 L1680 950 Z"/>
+  <path fill="#e86c45" d="M1095 950 L1235 700 L1330 690 L1395 697 L1460 830 L1530 950 Z"/>
+  <path fill="#14295e" d="M1795 42 L1665 95 L1695 130 L1565 205 L1612 278 L1408 385 L1438 465 L1545 568 L1405 680 L1370 765 L1460 830 L1530 950 L1675 950 L1635 905 L1505 822 L1590 705 L1635 545 L1520 485 L1505 395 L1680 278 L1625 208 L1735 130 L1700 100 Z"/>`;
+title.append(titleText, logo);
+opening.append(title, chapters[0]);
 
 const progress = element("div", "quake-page-progress");
 progress.setAttribute("role", "progressbar");
@@ -111,7 +153,7 @@ const fill = element("span");
 progress.append(fill);
 
 const storyStatus = element("p", "quake-load-status", "Loading earthquake data…");
-storyStatus.id = "quake-damage";
+storyStatus.id = "quake-deaths";
 storyStatus.setAttribute("role", "status");
 app.replaceChildren(progress, opening, storyStatus);
 
@@ -156,17 +198,16 @@ async function loadStory() {
     const mapStatus = element("p", "quake-load-status", "Preparing the map…");
     mapStatus.setAttribute("role", "status");
     panel.append(
-      element("p", "quake-kicker", "06 / The global record"),
       element("h2", null, "A timelapse of earthquakes, 1990–2023"),
       mapStatus
     );
 
-    story.element.prepend(title);
+    story.element.prepend(title, chapters[0]);
     opening.replaceWith(story.element);
-    storyStatus.replaceWith(panel);
+    storyStatus.replaceWith(chapters[1], panel);
     story.animate();
-    if (location.hash === "#quake-damage") {
-      document.getElementById("quake-damage")?.scrollIntoView();
+    if (location.hash === "#quake-deaths") {
+      document.getElementById("quake-deaths")?.scrollIntoView();
     }
 
     async function loadExploreSections() {
@@ -174,7 +215,7 @@ async function loadStory() {
       try {
         const [
           { createTimelapse }, { createHDIIntro }, { createHDIComparison }, { createMagnitudeFilter },
-          { createYearlyPattern, createDepthImpact },
+          { createYearlyPattern, createDepthImpact }, { createQuakePair },
           { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer }
         ] = await Promise.all([
           import("./timelapse.js"),
@@ -182,6 +223,7 @@ async function loadStory() {
           import("./hdi-comparison.js"),
           import("./magnitude-filter.js"),
           import("./earthquake-basics.js"),
+          import("./quake-pair.js"),
           import("./earthquake-impact.js")
         ]);
         if (disposed) return;
@@ -193,15 +235,21 @@ async function loadStory() {
           onClearEvent: () => timelapse.clearSelection()
         });
         mapStatus.replaceWith(timelapse.element);
-        panel.after(intro, comparison, createMagnitudeFilter({ earthquakes }),
-          createYearlyPattern({ earthquakes }), createDepthImpact({ earthquakes }),
-          createDamageVsDeaths({ earthquakes }), createDeathsPerMillion({ earthquakes, countryYears }),
+        panel.after(
+          createMagnitudeFilter({ earthquakes }), createYearlyPattern({ earthquakes }),
+          createDepthImpact({ earthquakes }), createQuakePair({ earthquakes, borders }),
+          chapters[2], intro, comparison, createDamageVsDeaths({ earthquakes }),
+          createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
           createCountryExplorer({ earthquakes, countryYears }), createAboutProject());
+        // Section 05 was placed after the story's scroll triggers were set up.
+        story.placed();
         if (location.hash === "#hdi-comparison-chart") {
           document.getElementById("hdi-comparison-chart")?.scrollIntoView();
         }
       } catch (error) {
         mapStatus.textContent = "The interactive map and comparison couldn’t load.";
+        if (!story.trend.isConnected) panel.after(chapters[2], story.trend);
+        story.placed();
         console.error(error);
       }
     }

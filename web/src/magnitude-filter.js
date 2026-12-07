@@ -40,7 +40,6 @@ export function createMagnitudeFilter({ earthquakes }) {
 
   const section = el("section", null, null, "quake-story quake-scene quake-magnitude-filter");
   section.setAttribute("aria-labelledby", "quake-magnitude-filter-title");
-  el("p", "09 / Magnitude distribution", section, "quake-kicker");
   el("h2", "How are earthquakes spread across magnitudes?", section).id = "quake-magnitude-filter-title";
   el("p", "Earthquakes by magnitude, 1990–2023, in half-magnitude bins. Drag the slider below the chart to zoom in.", section, "quake-caption quake-magnitude-filter-intro");
 

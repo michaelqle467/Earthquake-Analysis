@@ -1,7 +1,7 @@
 """Join USGS earthquakes, NCEI impact data, UNDP HDI, and World Bank Gini, GDP, and GDP growth.
 
 Outputs (see data/README.md for details):
-- data/earthquakes_master.csv: one row per earthquake (USGS M5.5+ plus unmatched NCEI events)
+- data/earthquakes_master.csv: one row per M5.5+ earthquake (USGS, plus NCEI events USGS doesn't have)
 - data/country_year.csv: one row per country and year, the socioeconomic data joined onto each quake
 - data/countries.geojson: simplified country borders for the web map, keyed by the same iso3 codes
 """
@@ -18,6 +18,11 @@ import shapely
 DATA = Path(__file__).parent.parent / "data"
 
 FIRST_YEAR, LAST_YEAR = 1990, 2023  # years with UNDP HDI data
+# Smallest magnitude kept. The USGS catalog is complete from M5.5, harmless quakes
+# included. Below that, the only quakes we have are NCEI's "significant" (harmful)
+# ones, so deaths per quake would look far higher there than they really are.
+# The cutoff also drops mining collapses and explosions NCEI logs as tiny quakes.
+MIN_MAG = 5.5
 MATCH_MINUTES = 5  # max time gap for a USGS-NCEI match
 MATCH_KM = 100  # max distance for a USGS-NCEI match
 OFFSHORE_KM = 200  # max distance to assign an offshore quake to a country
@@ -120,8 +125,9 @@ ncei_matched = ncei_matched[["id", "location_name", "tsunami_id", *IMPACT_COLS]]
 usgs_quakes = usgs.merge(ncei_matched, on="id", how="left")
 usgs_quakes["source"] = np.where(usgs_quakes["id"].isin(matches["id"]), "both", "usgs")
 
-# NCEI events with no USGS match keep their own coordinates and magnitude
-ncei_only = ncei[~ncei["ncei_id"].isin(matches["ncei_id"])].copy()
+# NCEI events with no USGS match keep their own coordinates and magnitude.
+# Only those at MIN_MAG or above are kept (unknown magnitude is dropped too).
+ncei_only = ncei[~ncei["ncei_id"].isin(matches["ncei_id"]) & (ncei["mag"] >= MIN_MAG)].copy()
 ncei_only["id"] = "ncei_" + ncei_only["ncei_id"].astype(str)
 ncei_only["source"] = "ncei"
 ncei_only = ncei_only.drop(columns="ncei_id")

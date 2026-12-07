@@ -26,7 +26,7 @@ Created with `pipeline/build_dataset.py`.
 
 ## Data dictionary: `earthquakes_master.csv`
 
-Each row is a USGS M5.5+ earthquake, or an NCEI earthquake that USGS doesn't have. A blank cell means the source has no value, **not zero**: most quakes have no NCEI record, so their impact columns are blank.
+Each row is an M5.5+ earthquake from USGS, or an M5.5+ NCEI earthquake that USGS doesn't have. Smaller NCEI events are left out: NCEI only records quakes that caused harm, so below M5.5 every quake in the data would be a harmful one, which inflates deaths per quake (and includes mining collapses and explosions logged as tiny quakes). A blank cell means the source has no value, **not zero**: most quakes have no NCEI record, so their impact columns are blank.
 
 | Column | From | Meaning |
 |---|---|---|

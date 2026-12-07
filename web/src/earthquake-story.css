@@ -7,6 +7,8 @@
   --quake-control-active: #e3ebf0;
   --quake-control-focus: #426c85;
   --quake-control-radius: 3px;
+  /* Anton, the condensed font from the presentation deck: title, chapters, About. */
+  --quake-display-font: Anton, Impact, "Arial Narrow Bold", sans-serif;
 }
 
 .quake-story {
@@ -30,14 +32,30 @@
 }
 
 .quake-scene + .quake-scene { border-top: 1px solid var(--quake-rule); }
-.quake-title { min-height: 100svh; }
+/* Title page: condensed poster type and fault-line logo from the presentation deck. */
+.quake-title {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
+  grid-template-areas: "text logo";
+  align-items: center;
+  column-gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+.quake-title-text { grid-area: text; }
+.quake-title-logo { grid-area: logo; display: block; width: 100%; height: auto; max-height: 70svh; }
 .quake-title h1 {
   position: relative;
-  font-size: clamp(2.15rem, 5.4vw, 4.65rem);
-  font-weight: 600;
-  max-width: 22ch;
-  line-height: 1.08;
-  margin: 0 0 .85em;
+  font: 400 clamp(3rem, 8vw, 6.6rem)/.94 var(--quake-display-font);
+  text-transform: uppercase;
+  max-width: 12ch;
+  text-wrap: balance;
+  margin: 0 0 .35em;
+}
+.quake-title-sub { margin: 0 0 .5rem; font: 600 clamp(1rem, 1.8vw, 1.25rem)/1.4 system-ui, sans-serif; }
+.quake-title-team { margin: 0 0 2.2rem; color: #53616a; }
+@media (max-width: 700px) {
+  .quake-title { grid-template-columns: 1fr; grid-template-areas: "logo" "text"; row-gap: 1.5rem; align-content: center; }
+  .quake-title-logo { width: 42%; }
 }
 .quake-magnitude {
   margin: 0 0 1.15rem;
@@ -429,12 +447,13 @@
   padding-top: 1.15rem;
   border-top: 1px solid var(--quake-rule);
 }
-.quake-about-credits h3 { margin: 0 0 .55rem; font: 600 1.15rem/1.25 Georgia, serif; }
+.quake-about h2 { font: 400 clamp(1.8rem, 4.4vw, 3rem)/1.1 var(--quake-display-font); letter-spacing: .01em; text-transform: uppercase; }
+.quake-about-credits h3 { margin: 0 0 .55rem; font: 400 1.3rem/1.25 var(--quake-display-font); letter-spacing: .01em; text-transform: uppercase; }
 .quake-about-credits p { margin: 0 0 1.25rem; }
 .quake-about-team, .quake-about-sources { margin: 0; padding: 0; list-style: none; }
 .quake-about-team { display: grid; gap: .4rem; }
 .quake-about-sources li + li { margin-top: .65rem; }
-.quake-about-sources a { color: inherit; text-underline-offset: .18em; }
+.quake-about-sources a, .quake-about-team a { color: inherit; text-underline-offset: .18em; }
 .quake-about-source-note { display: block; color: #53616a; }
 
 .quake-hdi-magnitude {
@@ -530,3 +549,34 @@
 .quake-trend-controls { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; border: 0; }
 .quake-trend-controls button { color: inherit; }
 .quake-trend-scrub { display: block; width: min(100%, 720px); margin: .5rem 0 .25rem; }
+
+/* Chapter title pages: a full dark screen between chapters marks the shift in the story. */
+.quake-chapter {
+  --quake-chapter-bg: #1d2833;
+  box-sizing: border-box;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--quake-section-space) var(--quake-gutter);
+  background: var(--quake-chapter-bg);
+  color: #faf7ef;
+  text-align: center;
+  box-shadow: 0 0 0 100vmax var(--quake-chapter-bg);
+  clip-path: inset(0 -100vmax);
+}
+#app .quake-chapter h2 {
+  max-width: 17ch;
+  margin: 0;
+  font: 400 clamp(3rem, 8vw, 6rem)/.95 var(--quake-display-font);
+  letter-spacing: .01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.quake-chapter-number {
+  display: block;
+  margin-bottom: .9rem;
+  color: #b9d7f2; /* light blue from the presentation deck */
+  font: 600 clamp(3.25rem, 9vw, 6.5rem)/1 Georgia, serif;
+  letter-spacing: .04em;
+}
