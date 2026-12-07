@@ -40,8 +40,8 @@ export function createMagnitudeFilter({ earthquakes }) {
 
   const section = el("section", null, null, "quake-story quake-scene quake-magnitude-filter");
   section.setAttribute("aria-labelledby", "quake-magnitude-filter-title");
-  el("h2", "How are earthquakes spread across magnitudes?", section).id = "quake-magnitude-filter-title";
-  el("p", "Earthquakes by magnitude, 1990–2023, in half-magnitude bins. Drag the slider below the chart to zoom in.", section, "quake-caption quake-magnitude-filter-intro");
+  el("h2", "The distribution of earthquake magnitudes", section).id = "quake-magnitude-filter-title";
+  el("p", "Drag the slider below the chart to zoom in.", section, "quake-caption quake-magnitude-filter-intro");
 
   // Keyboard-friendly mirror of the slider.
   const controls = el("div", null, section, "quake-magnitude-filter-controls");
@@ -64,6 +64,7 @@ export function createMagnitudeFilter({ earthquakes }) {
   const x = d3.scaleLinear().domain(range).range([m.left, W - m.right]);
   const y = d3.scaleLinear().range([H - m.bottom, m.top]);
 
+  el("h3", "Number of earthquakes per half magnitude, 1990–2023", section, "quake-magnitude-filter-title");
   const svg = d3.create("svg")
     .attr("viewBox", [0, 0, W, H])
     .attr("class", "quake-magnitude-filter-chart")
