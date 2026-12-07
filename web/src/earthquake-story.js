@@ -320,7 +320,18 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
   return {
     element: story.node(),
     trend: comparison.node(),
-    refresh: () => ScrollTrigger.refresh(),
+    // Call once "One country over time" is on the page: its start trigger needs a real position,
+    // or it fires at once and the line is already drawn when the reader arrives.
+    placed() {
+      ScrollTrigger.refresh();
+      if (!busiest || reducedMotion.matches) return;
+      ScrollTrigger.create({
+        trigger: comparison.select(".quake-trend-chart").node(),
+        start: "top 70%",
+        once: true,
+        onEnter: () => { trendStarted = true; playTrend(); }
+      });
+    },
     animate() {
       if (reducedMotion.matches) return;
       for (const { section, display, value, format } of counters) {
@@ -359,14 +370,6 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
           onRefresh: self => drawImpact(self.progress)
         });
         drawImpact(impactTrigger.progress);
-      }
-      if (busiest) {
-        ScrollTrigger.create({
-          trigger: comparison.select(".quake-trend-chart").node(),
-          start: "top 70%",
-          once: true,
-          onEnter: () => { trendStarted = true; playTrend(); }
-        });
       }
 
     }

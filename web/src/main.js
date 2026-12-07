@@ -232,15 +232,15 @@ async function loadStory() {
           chapters[2], intro, comparison, createDamageVsDeaths({ earthquakes }),
           createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
           createCountryExplorer({ earthquakes, countryYears }), createAboutProject());
-        // Section 05's scroll animation was measured before it was placed.
-        story.refresh();
+        // Section 05 was placed after the story's scroll triggers were set up.
+        story.placed();
         if (location.hash === "#hdi-comparison-chart") {
           document.getElementById("hdi-comparison-chart")?.scrollIntoView();
         }
       } catch (error) {
         mapStatus.textContent = "The interactive map and comparison couldn’t load.";
         if (!story.trend.isConnected) panel.after(chapters[2], story.trend);
-        story.refresh();
+        story.placed();
         console.error(error);
       }
     }
