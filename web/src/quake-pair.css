@@ -50,3 +50,33 @@
 .quake-pair-key-death { width: 7px; height: 7px; border-radius: 50%; background: #b82936; opacity: .7; }
 .quake-pair-key-epicenter { width: 8px; height: 8px; border-radius: 50%; background: #fff; border: 2px solid #1d2833; }
 .quake-pair-key-city { width: 8px; height: 8px; background: #1d2833; }
+
+.quake-basics.quake-pair { padding-bottom: clamp(3.5rem, 8vw, 6rem); }
+.quake-pair-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .5rem 1rem;
+  margin: .8rem 0 1rem;
+  padding: .7rem 0 0;
+  border-top: 1px solid var(--quake-rule, #d9d2c5);
+}
+.quake-pair-metrics dt {
+  color: #53616a;
+  font: 500 .8rem/1.4 system-ui, sans-serif;
+}
+.quake-pair-metrics dd {
+  margin: .2rem 0 0;
+  font: 600 clamp(1.35rem, 3vw, 1.8rem)/1.15 Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.quake-pair-death-count { color: #983642; }
+
+.quake-pair-city-label { font-size: 14px; font-weight: 700; stroke-width: 5px; }
+.quake-pair-locator-frame { fill: #faf7ef; stroke: #a3b4c1; }
+.quake-pair-locator-land { fill: #9bb0be; stroke: #607889; stroke-width: .8px; }
+.quake-pair-locator-marker { fill: #b82936; stroke: #fff; stroke-width: 1.4px; }
+.quake-pair-locator text {
+  fill: #334957;
+  font: 700 10px system-ui, sans-serif;
+  letter-spacing: .05em;
+}
