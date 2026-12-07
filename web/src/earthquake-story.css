@@ -447,7 +447,7 @@
   border-top: 1px solid var(--quake-rule);
 }
 .quake-about h2 { font: 400 clamp(1.8rem, 4.4vw, 3rem)/1.1 var(--quake-display-font); letter-spacing: .01em; text-transform: uppercase; }
-.quake-about-credits h3 { margin: 0 0 .55rem; font: 400 1.3rem/1.25 var(--quake-display-font); letter-spacing: .01em; }
+.quake-about-credits h3 { margin: 0 0 .55rem; font: 400 1.3rem/1.25 var(--quake-display-font); letter-spacing: .01em; text-transform: uppercase; }
 .quake-about-credits p { margin: 0 0 1.25rem; }
 .quake-about-team, .quake-about-sources { margin: 0; padding: 0; list-style: none; }
 .quake-about-team { display: grid; gap: .4rem; }
