@@ -559,10 +559,10 @@
   clip-path: inset(0 -100vmax);
 }
 #app .quake-chapter h2 {
-  max-width: 18ch;
+  max-width: 17ch;
   margin: 0;
-  font: 600 clamp(2.25rem, 6.4vw, 4.75rem)/1.05 Georgia, serif;
-  letter-spacing: .04em;
+  font: 400 clamp(3rem, 8vw, 6rem)/.95 Anton, Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif-condensed, sans-serif;
+  letter-spacing: .01em;
   text-transform: uppercase;
   text-wrap: balance;
 }
