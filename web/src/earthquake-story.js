@@ -191,7 +191,24 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
   const groups = d3.group(events.filter(event => event.iso3), event => event.iso3);
   const busiest = d3.greatest(groups, ([, rows]) => rows.length);
   let drawTrend;
-  let trendProgress = null;
+  let trendLength = 0;
+  let trendStarted = false;
+  let trendTween;
+
+  // Draw the line over time (not scroll), so every country animates the same way.
+  function playTrend() {
+    trendTween?.kill();
+    if (!drawTrend) return;
+    if (reducedMotion.matches) { drawTrend(1); return; }
+    const state = { progress: 0 };
+    drawTrend(0);
+    trendTween = gsap.to(state, {
+      progress: 1,
+      duration: Math.min(4, Math.max(1.5, trendLength * 0.15)),
+      ease: "power1.inOut",
+      onUpdate: () => drawTrend(state.progress)
+    });
+  }
 
   function countryName(iso3, rows) {
     return rows.find(row => row.country)?.country ?? iso3;
@@ -229,6 +246,7 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
         ? `${country} has the most earthquake entries in our dataset (${whole(rows.length)}). Choose another country to compare.`
         : `${country} has ${whole(rows.length)} earthquake entries in our dataset.`);
       chart.selectAll("*").remove();
+      trendTween?.kill();
       drawTrend = null;
       const points = trendPoints(iso3, rows);
 
@@ -284,8 +302,10 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
           .text(point.year);
         yearLabel.text(`${point.year} · One point per year with GDP and reported deaths`);
       };
-      // Keep a newly chosen country in step with how far the reader has scrolled.
-      if (trendProgress != null) drawTrend(trendProgress);
+      trendLength = points.length;
+      // Before the reader reaches the chart, wait at the start; afterwards, replay for each country.
+      if (trendStarted) playTrend();
+      else if (!reducedMotion.matches) drawTrend(0);
     }
 
     select.on("change", event => renderTrend(event.target.value));
@@ -341,16 +361,12 @@ export function createEarthquakeStory({ earthquakes, countryYears, borders }) {
         drawImpact(impactTrigger.progress);
       }
       if (busiest) {
-        const trigger = ScrollTrigger.create({
-          trigger: comparison.node(),
-          start: "top 80%",
-          // Finish drawing once the section reaches the middle of the screen.
-          end: "center center",
-          onUpdate: self => { trendProgress = self.progress; drawTrend?.(self.progress); },
-          onRefresh: self => { trendProgress = self.progress; drawTrend?.(self.progress); }
+        ScrollTrigger.create({
+          trigger: comparison.select(".quake-trend-chart").node(),
+          start: "top 70%",
+          once: true,
+          onEnter: () => { trendStarted = true; playTrend(); }
         });
-        trendProgress = trigger.progress;
-        drawTrend?.(trendProgress);
       }
 
     }

@@ -25,7 +25,7 @@ const money = millions => {
 export function createDamageVsDeaths({ earthquakes }) {
   const section = sectionShell("Rich countries lose money. Poor countries lose lives.",
     "quake-damage-deaths-title", "quake-damage-deaths");
-  el("p", "Each earthquake is grouped by its country's HDI in the year it struck. On the left are the people killed; on the right, the reported cost of the damage. The two sides tell opposite stories.", section, "quake-caption quake-basics-intro");
+  el("p", "Reported deaths and damage, by HDI group, 1990–2023.", section, "quake-caption quake-basics-intro");
 
   const events = earthquakes.filter(d => inPeriod(d) && hdiGroups.includes(d.hdi_group));
   const groups = hdiGroups.map(group => {
@@ -86,8 +86,8 @@ export function createDamageVsDeaths({ earthquakes }) {
   const callout = el("div", null, section, "quake-impact-callout");
   const figure = el("p", null, callout, "quake-impact-figure");
   el("strong", `${d3.format(",.0f")(low.perBillion / veryHigh.perBillion)}×`, figure);
-  figure.append(` more deaths for every dollar of damage in low-HDI countries than in very-high-HDI countries.`);
-  el("p", `For every $1 billion of reported damage, earthquakes in low-HDI countries killed about ${fmt(low.perBillion)} people; in very-high-HDI countries, about ${fmt(veryHigh.perBillion)}. Wealthier countries have more valuable buildings and infrastructure to lose, but those buildings are far more likely to stay standing.`, callout, "quake-caption");
+  figure.append(` more deaths per dollar of damage in low- vs. very-high-HDI countries.`);
+  el("p", `Deaths per $1 billion of damage: ${fmt(low.perBillion)} (low HDI) vs. ${fmt(veryHigh.perBillion)} (very high).`, callout, "quake-caption");
 
   return section;
 }
@@ -98,7 +98,7 @@ export function createDamageVsDeaths({ earthquakes }) {
 export function createDeathsPerMillion({ earthquakes, countryYears }) {
   const section = sectionShell("How deadly are earthquakes for the people living there?",
     "quake-per-million-title", "quake-per-million");
-  el("p", "Totals favor countries with large populations. Dividing deaths by the number of people living in each HDI group gives the average yearly risk for one person.", section, "quake-caption quake-basics-intro");
+  el("p", "Deaths per million people per year, by HDI group, 1990–2023.", section, "quake-caption quake-basics-intro");
 
   // Person-years: each country-year's population (in millions), in its HDI group that year.
   const personYears = d3.rollup(
@@ -121,7 +121,6 @@ export function createDeathsPerMillion({ earthquakes, countryYears }) {
 
   const finding = el("p", null, section, "quake-depth-finding");
   finding.setAttribute("aria-live", "polite");
-  el("p", "Deaths per million people per year, 1990–2023, using each country's population and HDI group in the year of the earthquake.", section, "quake-caption quake-depth-note");
 
   function render() {
     const stats = hdiGroups.map(group => {
@@ -136,13 +135,13 @@ export function createDeathsPerMillion({ earthquakes, countryYears }) {
       title: `${s.group} HDI: ${fmt(s.deaths)} reported deaths`
     })));
 
-    const [low, , high, veryHigh] = stats;
+    const [low, , high] = stats;
     const fullRate = group => d3.sum(deadly.filter(d => d.hdi_group === group), d => d.deaths) /
       (personYears.get(group) || Infinity);
     const smallestDrop = d3.min(stats, s => 1 - s.rate / (fullRate(s.group) || 1));
     finding.textContent = toggle.checked
-      ? `Leaving out just one earthquake per group (${stats.map(s => `${s.worst.country} ${s.worst.year}`).join(", ")}) cuts every group's rate by at least ${d3.format(".0%")(smallestDrop)}. A single disaster can define a whole group's record.`
-      :`A person in a low-HDI country faced about ${d3.format(".1f")(low.rate / high.rate)} times the yearly risk of someone in a high-HDI country. Very-high-HDI countries rank above high-HDI ones because of a few disasters, such as ${veryHigh.worst.country} ${veryHigh.worst.year}: development lowers risk but doesn't remove it.`;
+      ? `Without ${stats.map(s => `${s.worst.country} ${s.worst.year}`).join(", ")}: every rate drops ${d3.format(".0%")(smallestDrop)}+.`
+      : `Low HDI: ${d3.format(".1f")(low.rate / high.rate)}× the risk of high HDI.`;
   }
   toggle.onchange = render;
   render();
