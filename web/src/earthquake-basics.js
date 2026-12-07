@@ -59,7 +59,6 @@ const LARGE = 5.5; // magnitude threshold with consistent coverage in every year
 export function createYearlyPattern({ earthquakes }) {
   const section = sectionShell("10 / Year by year", "Are earthquakes becoming more common?",
     "quake-yearly-title", "quake-yearly");
-  el("p", `No. Every year the planet has a similar number of large earthquakes. What changes from year to year is whether one of them strikes where many people live in buildings that cannot withstand it. Hover over or select a year to see its details.`, section, "quake-caption quake-basics-intro");
 
   const events = earthquakes.filter(inPeriod);
   const byYear = YEARS.map(year => {
@@ -159,7 +158,6 @@ export function createYearlyPattern({ earthquakes }) {
     .on("pointerleave blur", () => show(null));
   show(null);
 
-  el("p", "Counts use magnitude 5.5 and above, which the USGS catalog records consistently in every year. Deaths are summed from events with a reported death count.", section, "quake-caption quake-yearly-note");
   return section;
 }
 
@@ -176,7 +174,7 @@ const depthBands = [
 export function createDepthImpact({ earthquakes }) {
   const section = sectionShell("11 / Beyond magnitude", "Why depth and water matter",
     "quake-depth-impact-title", "quake-depth-impact");
-  el("p", "Two earthquakes with the same magnitude can have very different consequences. Shaking weakens as it travels, so an earthquake far below the surface reaches people with much less force than one just beneath their feet.", section, "quake-caption quake-basics-intro");
+  el("p", "Same magnitude, different depth.", section, "quake-caption quake-basics-intro");
 
   const events = earthquakes.filter(d => inPeriod(d) && Number.isFinite(d.depth) && d.depth >= 0);
 
@@ -206,7 +204,6 @@ export function createDepthImpact({ earthquakes }) {
 
   const finding = el("p", null, section, "quake-depth-finding");
   finding.setAttribute("aria-live", "polite");
-  el("p", "Records with no reported death count are kept in each group's total, so shares are a lower bound: missing does not mean zero.", section, "quake-caption quake-depth-note");
 
   function render() {
     for (const { key, button } of metricButtons) button.setAttribute("aria-pressed", String(key === metric));
@@ -233,8 +230,8 @@ export function createDepthImpact({ earthquakes }) {
     const [shallow, , , deep] = stats;
     const deepText = deep.deadly ? `${pct(deep.share)} of deep ones` : `none of the ${fmt(deep.total)} deep ones`;
     finding.textContent = sameSizeBox.checked
-      ? `Even among earthquakes of similar size (M6–7), ${pct(shallow.share)} of very shallow ones have reported deaths, compared with ${deepText}. Depth, not just size, shapes the toll.`
-      : `${pct(shallow.share)} of very shallow earthquakes have reported deaths, compared with ${deepText}. Earthquakes shallower than 70 km account for ${pct((stats[0].deaths + stats[1].deaths) / (d3.sum(stats, s => s.deaths) || 1))} of all reported deaths.`;
+      ? `At M6–7: ${pct(shallow.share)} of very shallow quakes were deadly vs. ${deepText}.`
+      : `${pct(shallow.share)} of very shallow quakes were deadly vs. ${deepText}.`;
   }
   render();
 
@@ -248,22 +245,7 @@ export function createDepthImpact({ earthquakes }) {
   el("p", "When the sea floor moves", callout, "quake-kicker");
   const big = el("p", null, callout, "quake-tsunami-figure");
   el("strong", pct(tsunamiDeaths / (allDeaths || 1)), big);
-  big.append(` of all reported deaths came from the ${pct(tsunamis.length / (all.length || 1))} of earthquakes that also triggered a tsunami (${fmt(tsunamis.length)} of ${fmt(all.length)} events).`);
-  el("p", "Shallow earthquakes under the ocean can lift the sea floor and push water outward as a tsunami. Not every death in these events was caused by the wave itself: the 2010 Haiti earthquake was flagged with a small tsunami, but most of its deaths came from collapsed buildings.", callout, "quake-caption");
+  big.append(` of reported deaths came from the ${pct(tsunamis.length / (all.length || 1))} of earthquakes that triggered a tsunami.`);
 
-  // What reduces the toll, linking back to the HDI theme.
-  const lessons = el("div", null, section, "quake-basics-lessons");
-  el("h3", "What reduces the toll", lessons);
-  const list = el("ul", null, lessons);
-  for (const [title, text] of [
-    ["Stronger buildings", "Most earthquake deaths come from collapsing structures, not the shaking itself. Building codes and retrofits are among the clearest differences between higher- and lower-HDI countries."],
-    ["Early warning", "Seismic networks can send alerts seconds before strong shaking arrives — enough to stop trains, open fire-station doors and take cover."],
-    ["Tsunami evacuation", "Near the coast, long or strong shaking is itself the warning: move to high ground or inland right away, without waiting for an official alert."],
-    ["Drop, cover, hold on", "During shaking, drop to your hands and knees, cover your head and neck under sturdy furniture, and hold on until it stops."]
-  ]) {
-    const item = el("li", null, list);
-    el("strong", title, item);
-    el("span", text, item);
-  }
   return section;
 }

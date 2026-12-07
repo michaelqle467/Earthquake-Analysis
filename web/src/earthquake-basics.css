@@ -38,7 +38,6 @@
 .quake-yearly-year.is-active .quake-yearly-hit { fill: #426c85; fill-opacity: .08; }
 .quake-yearly-year:focus-visible .quake-yearly-hit { stroke: var(--quake-control-focus); stroke-width: 2; }
 .quake-yearly-callout { font: 600 11px system-ui, sans-serif; fill: #1d2833; pointer-events: none; paint-order: stroke; stroke: #faf7ef; stroke-width: 3px; stroke-linejoin: round; }
-.quake-yearly-note { max-width: 62ch; margin: .75rem 0 0; color: #53616a; }
 
 /* 11 — depth and tsunamis */
 .quake-depth-controls {
@@ -88,7 +87,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .quake-bar-fill { transition: none; } }
 .quake-depth-finding { max-width: 62ch; margin: .75rem 0 .25rem; font: 500 1rem/1.5 system-ui, sans-serif; }
-.quake-depth-note { max-width: 62ch; margin: 0; color: #53616a; }
 
 .quake-tsunami-callout {
   width: min(100%, 760px);
@@ -103,20 +101,6 @@
 .quake-tsunami-figure strong { display: block; font: 600 2.5rem/1.1 Georgia, serif; color: #ff9a6b; }
 .quake-tsunami-callout .quake-caption { margin: 0; color: #c9d1da; max-width: 62ch; }
 
-.quake-basics-lessons { width: min(100%, 760px); margin-top: 2rem; }
-.quake-basics-lessons h3 { margin: 0 0 .75rem; font: 600 1.15rem/1.25 Georgia, serif; }
-.quake-basics-lessons ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: 1rem 1.5rem;
-  font: .9rem/1.5 system-ui, sans-serif;
-}
-.quake-basics-lessons li { border-top: 2px solid #426c85; padding-top: .5rem; }
-.quake-basics-lessons strong { display: block; margin-bottom: .2rem; }
-.quake-basics-lessons span { color: #3a4853; }
 .quake-yearly-callout-year { font-weight: 500; fill: #53616a; }
 
 /* Small screens: charts drawn at a fixed design width shrink with the page,
