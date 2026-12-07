@@ -189,7 +189,8 @@ async function loadStory() {
         const intro = createHDIIntro({ countryYears, earthquakes });
         const comparison = createHDIComparison({
           earthquakes,
-          onSelectEvent: event => timelapse.selectEvent(event)
+          onSelectEvent: event => timelapse.selectEvent(event),
+          onClearEvent: () => timelapse.clearSelection()
         });
         mapStatus.replaceWith(timelapse.element);
         panel.after(intro, comparison, createMagnitudeFilter({ earthquakes }),

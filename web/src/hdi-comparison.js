@@ -1,7 +1,7 @@
 import * as d3 from "d3";
 import { hdiGroups, hdiColors } from "./hdi-groups.js";
 
-export function createHDIComparison({ earthquakes, onSelectEvent }) {
+export function createHDIComparison({ earthquakes, onSelectEvent, onClearEvent }) {
   const W = 1000;
   const root = document.createElement("div");
   const fmt = d3.format(",.0f");
@@ -56,7 +56,9 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
   const zoomIn = el("button", "Zoom in", zoomControls);
   const zoomOut = el("button", "Zoom out", zoomControls);
   const resetZoom = el("button", "Reset zoom", zoomControls);
-  for (const button of [zoomIn, zoomOut, resetZoom]) button.type = "button";
+  const clearSelected = el("button", "✕ Clear selection", zoomControls);
+  clearSelected.hidden = true;
+  for (const button of [zoomIn, zoomOut, resetZoom, clearSelected]) button.type = "button";
 
   const comparisonChart = el("div", null, comparison);
   comparisonChart.id = "hdi-comparison-chart";
@@ -84,8 +86,20 @@ export function createHDIComparison({ earthquakes, onSelectEvent }) {
       .attr("stroke-width", d => d.key === comparisonSelectedKey ? 2 : 0.5);
   }
 
+  // Un-highlight the chosen dot. The map calls this too when its selection changes.
+  function clearHighlight() {
+    comparisonSelectedKey = null;
+    clearSelected.hidden = true;
+    locationStatus.hidden = true;
+    chooser.hidden = true;
+    d3.select(comparisonChart).selectAll("circle.quake-comparison-event").call(styleSelection);
+  }
+  clearSelected.onclick = () => { clearHighlight(); onClearEvent?.(); };
+  document.addEventListener("quake-map-selection-change", clearHighlight);
+
   function locateComparisonEvent(d) {
     comparisonSelectedKey = d.key;
+    clearSelected.hidden = false;
     const located = onSelectEvent(d);
     locationStatus.textContent = located ? "" : "Map coordinates are unavailable for this earthquake.";
     locationStatus.hidden = located;

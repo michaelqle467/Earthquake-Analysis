@@ -1,25 +1,34 @@
 // A stand-alone magnitude cross filter. A small overview histogram of every
-// whole-magnitude bucket (0–1, 1–2, … 9–10) sits behind a range slider; the
-// large histogram above zooms in on whatever range the slider selects.
+// half-magnitude bucket (0–0.5, 0.5–1, … 9.5–10) sits behind a range slider;
+// the large histogram above zooms in on whatever range the slider selects.
 import * as d3 from "d3";
 import "./magnitude-filter.css";
 
+const MAG_MIN = 0;
 const MAG_MAX = 10;
+const STEP = 0.5;
+const BINS = Math.round((MAG_MAX - MAG_MIN) / STEP);
+// Keep magnitudes on clean one-decimal values so they match the select options.
+const clean = value => Math.round(value * 10) / 10;
+const edge = i => clean(MAG_MIN + i * STEP);
+const indexOf = value => Math.round((value - MAG_MIN) / STEP);
+const magLabel = d3.format(".1f");
 
 export function createMagnitudeFilter({ earthquakes }) {
   const records = earthquakes.filter(d =>
-    Number.isFinite(d.year) && d.year >= 1990 && d.year <= 2023 && Number.isFinite(d.mag));
-  const bucketOf = mag => Math.max(0, Math.min(MAG_MAX - 1, Math.floor(mag)));
-  const buckets = d3.range(0, MAG_MAX).map(lower => ({
-    lower,
-    rows: records.filter(d => bucketOf(d.mag) === lower)
+    Number.isFinite(d.year) && d.year >= 1990 && d.year <= 2023 && Number.isFinite(d.mag) && d.mag >= MAG_MIN);
+  const bucketOf = mag => Math.max(0, Math.min(BINS - 1, Math.floor(clean((mag - MAG_MIN) / STEP))));
+  const buckets = d3.range(BINS).map(i => ({
+    index: i,
+    lower: edge(i),
+    rows: records.filter(d => bucketOf(d.mag) === i)
   }));
   const count = b => b.rows.length;
 
   const fmt = d3.format(",.0f");
   const pct = d3.format(".1%");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let range = [0, MAG_MAX];
+  let range = [MAG_MIN, MAG_MAX];
 
   function el(tag, text, parent, className) {
     const node = document.createElement(tag);
@@ -33,18 +42,18 @@ export function createMagnitudeFilter({ earthquakes }) {
   section.setAttribute("aria-labelledby", "quake-magnitude-filter-title");
   el("p", "09 / Magnitude distribution", section, "quake-kicker");
   el("h2", "How are earthquakes spread across magnitudes?", section).id = "quake-magnitude-filter-title";
-  el("p", "Each bar counts the earthquakes recorded from 1990 to 2023 within one whole magnitude, such as 5–6 (5.0 up to but not including 6.0). Drag the handles on the slider below the chart, or slide the whole window, to zoom in on part of the distribution.", section, "quake-caption quake-magnitude-filter-intro");
+  el("p", "Earthquakes by magnitude, 1990–2023, in half-magnitude bins. Drag the slider below the chart to zoom in.", section, "quake-caption quake-magnitude-filter-intro");
 
   // Keyboard-friendly mirror of the slider.
   const controls = el("div", null, section, "quake-magnitude-filter-controls");
   function rangeSelect(label, values) {
     const holder = el("label", label + " ", controls);
     const select = el("select", null, holder);
-    for (const value of values) el("option", String(value), select).value = value;
+    for (const value of values) el("option", magLabel(value), select).value = value;
     return select;
   }
-  const fromSelect = rangeSelect("From magnitude", d3.range(0, MAG_MAX));
-  const toSelect = rangeSelect("to", d3.range(1, MAG_MAX + 1));
+  const fromSelect = rangeSelect("From magnitude", d3.range(BINS).map(edge));
+  const toSelect = rangeSelect("to", d3.range(1, BINS + 1).map(edge));
   const resetButton = el("button", "Show all magnitudes", controls);
   resetButton.type = "button";
 
@@ -60,7 +69,7 @@ export function createMagnitudeFilter({ earthquakes }) {
     .attr("viewBox", [0, 0, W, H])
     .attr("class", "quake-magnitude-filter-chart")
     .attr("role", "img")
-    .attr("aria-label", "Histogram of earthquakes per whole magnitude, 1990 to 2023, zoomed to the selected magnitude range");
+    .attr("aria-label", "Histogram of earthquakes per half magnitude, 1990 to 2023, zoomed to the selected magnitude range");
   section.append(svg.node());
 
   const clipId = "quake-magnitude-filter-clip";
@@ -83,14 +92,19 @@ export function createMagnitudeFilter({ earthquakes }) {
     .attr("class", "quake-magnitude-filter-bar");
   const barRects = bars.append("rect");
   const barLabels = bars.append("text").attr("text-anchor", "middle");
-  bars.append("title").text(d => `Magnitude ${d.lower}–${d.lower + 1}: ${fmt(count(d))} earthquakes`);
+  bars.append("title").text(d => `Magnitude ${magLabel(d.lower)}–${magLabel(d.lower + STEP)}: ${fmt(count(d))} earthquakes`);
 
   // ==================================================
   // Context strip: full distribution behind the range slider
   // ==================================================
   const CH = 74;
   const cm = { top: 6, bottom: 22 };
-  const cx = d3.scaleLinear().domain([0, MAG_MAX]).range([m.left, W - m.right]);
+  const cx = d3.scaleLinear().domain([MAG_MIN, MAG_MAX]).range([m.left, W - m.right]);
+  // Tick every bin edge when few bins show; otherwise whole magnitudes, so labels don't collide.
+  const edges = (lower, upper) => {
+    const all = d3.range(indexOf(lower), indexOf(upper) + 1).map(edge);
+    return all.length > 11 ? all.filter(Number.isInteger) : all;
+  };
   // Square root keeps the tiny buckets visible next to the 5–6 peak.
   const cy = d3.scaleSqrt().domain([0, d3.max(buckets, count) || 1]).range([CH - cm.bottom, cm.top]);
 
@@ -104,13 +118,13 @@ export function createMagnitudeFilter({ earthquakes }) {
   const contextBars = context.append("g").selectAll("rect").data(buckets).join("rect")
     .attr("class", "quake-magnitude-filter-context-bar")
     .attr("x", d => cx(d.lower) + 1)
-    .attr("width", cx(1) - cx(0) - 2)
+    .attr("width", cx(MAG_MIN + STEP) - cx(MAG_MIN) - 2)
     .attr("y", d => cy(count(d)))
     .attr("height", d => cy(0) - cy(count(d)));
   context.append("g")
     .attr("class", "quake-magnitude-filter-axis")
     .attr("transform", `translate(0,${CH - cm.bottom})`)
-    .call(d3.axisBottom(cx).ticks(MAG_MAX).tickFormat(d3.format("d")).tickSizeOuter(0));
+    .call(d3.axisBottom(cx).tickValues(edges(MAG_MIN, MAG_MAX)).tickFormat(d3.format("d")).tickSizeOuter(0));
 
   const brush = d3.brushX()
     .extent([[m.left, 0], [W - m.right, CH - cm.bottom]])
@@ -148,19 +162,20 @@ export function createMagnitudeFilter({ earthquakes }) {
   // ==================================================
   // Snap a pixel selection to bucket edges, always at least one bucket wide.
   function snap([x0, x1]) {
-    let lower = Math.round(cx.invert(x0));
-    let upper = Math.round(cx.invert(x1));
+    const bin = value => (cx.invert(value) - MAG_MIN) / STEP;
+    let lower = Math.round(bin(x0));
+    let upper = Math.round(bin(x1));
     if (upper <= lower) {
-      lower = Math.floor(cx.invert((x0 + x1) / 2));
+      lower = Math.floor(bin((x0 + x1) / 2));
       upper = lower + 1;
     }
-    lower = Math.max(0, Math.min(MAG_MAX - 1, lower));
-    upper = Math.max(lower + 1, Math.min(MAG_MAX, upper));
-    return [lower, upper];
+    lower = Math.max(0, Math.min(BINS - 1, lower));
+    upper = Math.max(lower + 1, Math.min(BINS, upper));
+    return [edge(lower), edge(upper)];
   }
 
-  const isAll = r => r[0] === 0 && r[1] === MAG_MAX;
-  const inRange = d => d.lower >= range[0] && d.lower < range[1];
+  const isAll = r => r[0] === MAG_MIN && r[1] === MAG_MAX;
+  const inRange = d => d.index >= indexOf(range[0]) && d.index < indexOf(range[1]);
 
   function placeGrips(selection) {
     grips.attr("transform", d => `translate(${selection[d.type === "w" ? 0 : 1]},0)`);
@@ -189,12 +204,12 @@ export function createMagnitudeFilter({ earthquakes }) {
     y.domain([0, d3.max(visible, count) || 1]).nice();
     const t = svg.transition().duration(animate && !reducedMotion ? 350 : 0).ease(d3.easeCubicOut);
 
-    xAxis.transition(t).call(d3.axisBottom(x).ticks(upper - lower).tickFormat(d3.format("d")).tickSizeOuter(0));
+    xAxis.transition(t).call(d3.axisBottom(x).tickValues(edges(lower, upper)).tickFormat(indexOf(upper) - indexOf(lower) > 10 ? d3.format("d") : magLabel).tickSizeOuter(0));
     yGrid.transition(t)
       .call(d3.axisLeft(y).ticks(5).tickFormat(d3.format("~s")).tickSize(-(W - m.left - m.right)))
       .call(g => g.select(".domain").remove());
 
-    const barWidth = x(1) - x(0);
+    const barWidth = x(lower + STEP) - x(lower);
     const gap = Math.min(4, barWidth * 0.06);
     bars.classed("is-selected", inRange);
     barRects.transition(t)
@@ -219,7 +234,7 @@ export function createMagnitudeFilter({ earthquakes }) {
     const selected = visible.flatMap(b => b.rows);
     const reported = selected.filter(d => Number.isFinite(d.deaths) && d.deaths >= 0);
     const deadliest = d3.greatest(reported, d => d.deaths);
-    rangeValue.textContent = isAll(range) ? "All magnitudes (0–10)" : `Magnitude ${lower}–${upper}`;
+    rangeValue.textContent = isAll(range) ? `All magnitudes (${MAG_MIN}–${MAG_MAX})` : `Magnitude ${magLabel(lower)}–${magLabel(upper)}`;
     countValue.textContent = `${fmt(selected.length)} (${pct(selected.length / (records.length || 1))} of all)`;
     reportedValue.textContent = fmt(reported.length);
     deathsValue.textContent = fmt(d3.sum(reported, d => d.deaths));
@@ -233,7 +248,7 @@ export function createMagnitudeFilter({ earthquakes }) {
     if (!event.sourceEvent) return;
     // A click without a drag clears a brush; keep the slider and show everything.
     if (!event.selection) {
-      setRange([0, MAG_MAX], { brushToo: true });
+      setRange([MAG_MIN, MAG_MAX], { brushToo: true });
       return;
     }
     const r = snap(event.selection);
@@ -243,7 +258,7 @@ export function createMagnitudeFilter({ earthquakes }) {
 
   fromSelect.onchange = toSelect.onchange = () =>
     setRange([Number(fromSelect.value), Number(toSelect.value)], { brushToo: true });
-  resetButton.onclick = () => setRange([0, MAG_MAX], { brushToo: true });
+  resetButton.onclick = () => setRange([MAG_MIN, MAG_MAX], { brushToo: true });
 
   moveBrush(range, false);
   render(false);
