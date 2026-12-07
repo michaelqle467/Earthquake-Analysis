@@ -21,6 +21,7 @@ Created with `pipeline/build_dataset.py`.
 | File | Description |
 |---|---|
 | `earthquakes_master.csv` | One row per earthquake, with its impact and its country's data in that year (dictionary below) |
+| `earthquakes_below_m5.5.csv` | The 498 NCEI earthquakes below M5.5 that the master file leaves out, same columns. Only the magnitude histogram uses them; NCEI records only harmful quakes, so they are not a full count of small earthquakes |
 | `country_year.csv` | One row per country and year, 1990–2023: the `country` through `gdp_growth` columns below, for every country, including years with no earthquake |
 | `countries.geojson` | Simplified Natural Earth borders for the web map, with the same `iso3` codes as the CSVs |
 

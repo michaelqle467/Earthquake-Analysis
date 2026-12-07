@@ -3,6 +3,8 @@ import "./earthquake-story.css";
 import earthquakesUrl from "../../data/earthquakes_master.csv?url";
 import countryYearUrl from "../../data/country_year.csv?url";
 import bordersUrl from "../../data/countries.geojson?url";
+// Only the magnitude histogram uses these: the rest of the story keeps to the M5.5+ catalog.
+import smallQuakesUrl from "../../data/earthquakes_below_m5.5.csv?url";
 
 const app = document.querySelector("#app");
 
@@ -216,7 +218,8 @@ async function loadStory() {
         const [
           { createTimelapse }, { createHDIIntro }, { createHDIComparison }, { createMagnitudeFilter },
           { createYearlyPattern, createDepthImpact }, { createQuakePair },
-          { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer }
+          { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer },
+          smallQuakes
         ] = await Promise.all([
           import("./timelapse.js"),
           import("./hdi-intro.js"),
@@ -224,7 +227,8 @@ async function loadStory() {
           import("./magnitude-filter.js"),
           import("./earthquake-basics.js"),
           import("./quake-pair.js"),
-          import("./earthquake-impact.js")
+          import("./earthquake-impact.js"),
+          import("d3").then(d3 => d3.csv(smallQuakesUrl, d3.autoType)).catch(() => [])
         ]);
         if (disposed) return;
         timelapse = createTimelapse({ earthquakes, countryYears, borders });
@@ -236,7 +240,7 @@ async function loadStory() {
         });
         mapStatus.replaceWith(timelapse.element);
         panel.after(
-          createMagnitudeFilter({ earthquakes }), createYearlyPattern({ earthquakes }),
+          createMagnitudeFilter({ earthquakes: [...smallQuakes, ...earthquakes] }), createYearlyPattern({ earthquakes }),
           createDepthImpact({ earthquakes }), createQuakePair({ earthquakes, borders }),
           chapters[2], intro, comparison, createDamageVsDeaths({ earthquakes }),
           createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
