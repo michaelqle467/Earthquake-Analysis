@@ -97,7 +97,7 @@ const startLink = element("a", null, "Scroll to begin ↓");
 startLink.href = "#quake-damage";
 title.append(
   element("p", "quake-kicker", "1990–2023"),
-  element("h1", null, "The Impact of Earthquake Inequality"),
+  element("h1", null, "Where an Earthquake Hits Decides Who Dies"),
   startLink
 );
 opening.append(title);
