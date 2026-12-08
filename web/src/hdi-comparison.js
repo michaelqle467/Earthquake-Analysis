@@ -25,7 +25,8 @@ export function createHDIComparison({ earthquakes, onSelectEvent, onClearEvent }
   const rangeControls = el("div", null, filterRow);
   rangeControls.className = "quake-hdi-range-controls";
   const magnitudes = records.map(d => d.mag).filter(Number.isFinite);
-  const minMagnitude = Math.min(6, Math.floor(d3.min(magnitudes) ?? 6));
+  // Start at the smallest magnitude in the data (5.5), not the whole number below it.
+  const minMagnitude = Math.min(6, d3.min(magnitudes) ?? 6);
   const maxMagnitude = Math.max(7, Math.ceil(d3.max(magnitudes) ?? 7));
 
   function magnitudeInput(label, value) {
