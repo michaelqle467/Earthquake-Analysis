@@ -4,8 +4,6 @@ import coverArtUrl from "./quake-cover-art.png?url";
 import earthquakesUrl from "../../data/earthquakes_master.csv?url";
 import countryYearUrl from "../../data/country_year.csv?url";
 import bordersUrl from "../../data/countries.geojson?url";
-// Only the magnitude histogram uses these: the rest of the story keeps to the M5.5+ catalog.
-import smallQuakesUrl from "../../data/earthquakes_below_m5.5.csv?url";
 
 const app = document.querySelector("#app");
 
@@ -240,8 +238,7 @@ async function loadStory() {
         const [
           { createTimelapse }, { createHDIIntro }, { createHDIComparison }, { createMagnitudeFilter },
           { createYearlyPattern, createDepthImpact }, { createQuakePair },
-          { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer }, { revealSequence },
-          smallQuakes
+          { createDamageVsDeaths, createDeathsPerMillion, createCountryExplorer }, { revealSequence }
         ] = await Promise.all([
           import("./timelapse.js"),
           import("./hdi-intro.js"),
@@ -250,8 +247,7 @@ async function loadStory() {
           import("./earthquake-basics.js"),
           import("./quake-pair.js"),
           import("./earthquake-impact.js"),
-          import("./scroll-reveal.js"),
-          import("d3").then(d3 => d3.csv(smallQuakesUrl, d3.autoType)).catch(() => [])
+          import("./scroll-reveal.js")
         ]);
         if (disposed) return;
         timelapse = createTimelapse({ earthquakes, countryYears, borders });
@@ -263,7 +259,7 @@ async function loadStory() {
         });
         mapStatus.replaceWith(timelapse.element);
         panel.after(
-          createMagnitudeFilter({ earthquakes: [...smallQuakes, ...earthquakes] }), createYearlyPattern({ earthquakes }),
+          createMagnitudeFilter({ earthquakes }), createYearlyPattern({ earthquakes }),
           createDepthImpact({ earthquakes }),
           chapters[2], intro, createQuakePair({ earthquakes, borders }), comparison,
           createDamageVsDeaths({ earthquakes }),

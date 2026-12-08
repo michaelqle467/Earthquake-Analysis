@@ -1,12 +1,13 @@
 // A stand-alone magnitude cross filter. A small overview histogram of every
-// half-magnitude bucket (0–0.5, 0.5–1, … 9.5–10) sits behind a range slider;
+// half-magnitude bucket (5.5–6, 6–6.5, … 9–9.5) sits behind a range slider;
 // the large histogram above zooms in on whatever range the slider selects.
 import * as d3 from "d3";
 import "./magnitude-filter.css";
 import { revealBarsOnce } from "./scroll-reveal.js";
 
-const MAG_MIN = 0;
-const MAG_MAX = 10;
+// The dataset starts at magnitude 5.5; the largest earthquake is 9.1.
+const MAG_MIN = 5.5;
+const MAG_MAX = 9.5;
 const STEP = 0.5;
 const BINS = Math.round((MAG_MAX - MAG_MIN) / STEP);
 // Keep magnitudes on clean one-decimal values so they match the select options.
@@ -106,7 +107,7 @@ export function createMagnitudeFilter({ earthquakes }) {
     const all = d3.range(indexOf(lower), indexOf(upper) + 1).map(edge);
     return all.length > 11 ? all.filter(Number.isInteger) : all;
   };
-  // Square root keeps the tiny buckets visible next to the 5–6 peak.
+  // Square root keeps the tiny buckets visible next to the 5.5–6 peak.
   const cy = d3.scaleSqrt().domain([0, d3.max(buckets, count) || 1]).range([CH - cm.bottom, cm.top]);
 
   const context = d3.create("svg")
@@ -125,7 +126,7 @@ export function createMagnitudeFilter({ earthquakes }) {
   context.append("g")
     .attr("class", "quake-magnitude-filter-axis")
     .attr("transform", `translate(0,${CH - cm.bottom})`)
-    .call(d3.axisBottom(cx).tickValues(edges(MAG_MIN, MAG_MAX)).tickFormat(d3.format("d")).tickSizeOuter(0));
+    .call(d3.axisBottom(cx).tickValues(edges(MAG_MIN, MAG_MAX)).tickFormat(magLabel).tickSizeOuter(0));
 
   const brush = d3.brushX()
     .extent([[m.left, 0], [W - m.right, CH - cm.bottom]])
