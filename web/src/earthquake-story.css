@@ -579,8 +579,8 @@
   text-transform: uppercase;
   text-wrap: balance;
 }
-/* The closing page is last: let its background also cover the body's bottom padding. */
-.quake-closing { clip-path: inset(0 -100vmax -100vmax); }
+/* The Thank You page is a shorter band than the chapter pages. */
+.quake-closing { min-height: 50svh; }
 .quake-chapter-number {
   display: block;
   margin-bottom: .9rem;

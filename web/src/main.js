@@ -116,7 +116,7 @@ function createChapter(name, index) {
   section.append(heading);
   return section;
 }
-// Closing page in the chapter style, after About the Project.
+// Closing page in the chapter style, before About the Project.
 function createClosing() {
   const section = element("section", "quake-chapter quake-closing");
   const heading = element("h2", null, "Thank You");
@@ -273,7 +273,7 @@ async function loadStory() {
           chapters[2], intro, createQuakePair({ earthquakes, borders }), comparison,
           createDamageVsDeaths({ earthquakes }),
           createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
-          createCountryExplorer({ earthquakes, countryYears }), createAboutProject(revealSequence), createClosing());
+          createCountryExplorer({ earthquakes, countryYears }), createClosing(), createAboutProject(revealSequence));
         // Section 05 was placed after the story's scroll triggers were set up.
         story.placed();
         if (location.hash === "#hdi-comparison-chart") {
