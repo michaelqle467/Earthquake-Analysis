@@ -116,6 +116,15 @@ function createChapter(name, index) {
   section.append(heading);
   return section;
 }
+// Closing page in the chapter style, after About the Project.
+function createClosing() {
+  const section = element("section", "quake-chapter quake-closing");
+  const heading = element("h2", null, "Thank You");
+  heading.id = "closing-title";
+  section.setAttribute("aria-labelledby", heading.id);
+  section.append(heading);
+  return section;
+}
 const chapters = [
   "The Human Cost",
   "The Earthquakes Themselves",
@@ -264,7 +273,7 @@ async function loadStory() {
           chapters[2], intro, createQuakePair({ earthquakes, borders }), comparison,
           createDamageVsDeaths({ earthquakes }),
           createDeathsPerMillion({ earthquakes, countryYears }), story.trend,
-          createCountryExplorer({ earthquakes, countryYears }), createAboutProject(revealSequence));
+          createCountryExplorer({ earthquakes, countryYears }), createAboutProject(revealSequence), createClosing());
         // Section 05 was placed after the story's scroll triggers were set up.
         story.placed();
         if (location.hash === "#hdi-comparison-chart") {
